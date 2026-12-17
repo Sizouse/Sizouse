@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 APP_NAME = "Sizouse"
-APP_VERSION = "1.21.1"
+APP_VERSION = "1.21.2"
 DISCORD_URL = "https://discord.gg/UPj6PFe"
 IS_WIN = sys.platform == "win32"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Sizouse/" + APP_VERSION

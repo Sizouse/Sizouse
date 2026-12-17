@@ -17,7 +17,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 APP = "Sizouse"
-VERSION = "1.20.5"
+VERSION = "1.21.2"
 PUBLISHER = "Sizouse"
 REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Sizouse"
 NO_WINDOW = 0x08000000

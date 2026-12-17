@@ -125,23 +125,32 @@ def download_and_stage_update(release: dict[str, Any], progress_callback=None) -
         raise
 
 def launch_update_helper(staged_exe: str) -> None:
-    """Replace the running EXE via hidden Windows Script Host; never opens CMD/find."""
+    """Elevated, hidden helper safely replaces the installed EXE and restarts it.
+
+    A normal user cannot overwrite an executable under Program Files. This
+    explicitly requests UAC elevation, waits for the current process to exit,
+    swaps the EXE, verifies the copied file, and rolls back on failure.
+    """
     if not getattr(sys, "frozen", False):
         raise RuntimeError("Otomatik güncelleme yalnızca kurulu EXE sürümünde kullanılabilir.")
+
     current_exe = Path(sys.executable).resolve()
     staged = Path(staged_exe).resolve()
     if not staged.is_file():
         raise RuntimeError("İndirilen güncelleme dosyası bulunamadı.")
+    if staged.stat().st_size < 1024 * 1024:
+        raise RuntimeError("İndirilen EXE dosyası eksik veya bozuk görünüyor.")
 
-    # Use a hidden .vbs helper. The previous CMD/tasklist|find loop could expose
-    # a console selection window ("Seç find ...") during replacement.
+    import ctypes
+
     def vbs_quote(value: str) -> str:
         return '"' + str(value).replace('"', '""') + '"'
 
     helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.vbs"
-    log = Path(tempfile.gettempdir()) / "sizouse-update.log"
+    log = Path(tempfile.gettempdir()) / "SizouseUpdate.log"
+    expected_size = staged.stat().st_size
     script = f"""Option Explicit
-Dim fso, sh, wmi, pid, target, source, backup, logPath, query, processes, i
+Dim fso, sh, wmi, pid, target, source, backup, logPath, processes, tries
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 Set wmi = GetObject("winmgmts:\\\\.\\root\\cimv2")
@@ -157,57 +166,69 @@ Sub WriteLog(msg)
   ts.WriteLine Now & " " & msg
   ts.Close
 End Sub
-WriteLog "Updater started."
-Do
+WriteLog "Updater started. Target=" & target
+' The current process must exit before Windows allows replacement.
+For tries = 1 To 240
   Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE ProcessId=" & pid)
-  If processes.Count = 0 Then Exit Do
-  WScript.Sleep 700
-Loop
-On Error Resume Next
-If Not fso.FileExists(source) Then
-  WriteLog "ERROR: staged update missing."
-  WScript.Quit 2
+  If processes.Count = 0 Then Exit For
+  WScript.Sleep 500
+Next
+If processes.Count <> 0 Then
+  WriteLog "ERROR: old process did not exit before timeout."
+  WScript.Quit 10
 End If
+If Not fso.FileExists(source) Then
+  WriteLog "ERROR: staged update file is missing."
+  WScript.Quit 11
+End If
+On Error Resume Next
 If fso.FileExists(backup) Then fso.DeleteFile backup, True
+Err.Clear
 If fso.FileExists(target) Then fso.MoveFile target, backup
 If Err.Number <> 0 Then
-  WriteLog "ERROR: cannot back up current EXE: " & Err.Description
+  WriteLog "ERROR: cannot move current EXE. " & Err.Description
   Err.Clear
-  WScript.Quit 3
+  WScript.Quit 12
 End If
 fso.MoveFile source, target
 If Err.Number <> 0 Then
-  WriteLog "ERROR: cannot install update: " & Err.Description
+  WriteLog "ERROR: cannot install new EXE. " & Err.Description
   Err.Clear
   If fso.FileExists(backup) Then fso.MoveFile backup, target
-  WScript.Quit 4
+  WScript.Quit 13
 End If
+If Not fso.FileExists(target) Then
+  WriteLog "ERROR: new EXE is absent after copy."
+  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  WScript.Quit 14
+End If
+If fso.GetFile(target).Size <> {expected_size} Then
+  WriteLog "ERROR: new EXE size verification failed."
+  fso.DeleteFile target, True
+  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  WScript.Quit 15
+End If
+WriteLog "New EXE installed and size verified."
 sh.Run """" & target & """", 0, False
 WScript.Sleep 3000
-If fso.FileExists(target) Then
-  If fso.FileExists(backup) Then fso.DeleteFile backup, True
-  WriteLog "Update finished."
-Else
-  WriteLog "ERROR: updated EXE did not start."
-  If fso.FileExists(backup) Then fso.MoveFile backup, target
-End If
+If fso.FileExists(backup) Then fso.DeleteFile backup, True
+WriteLog "Update complete; new EXE launch requested."
 """
     helper.write_text(script, encoding="utf-8")
 
-    import subprocess
     wscript = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "wscript.exe")
     if not os.path.isfile(wscript):
         helper.unlink(missing_ok=True)
         raise RuntimeError("Windows Script Host (wscript.exe) bulunamadı.")
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-    try:
-        subprocess.Popen(
-            [wscript, "//B", "//Nologo", str(helper)],
-            cwd=str(current_exe.parent), stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=creationflags, close_fds=True,
-        )
-    except Exception as exc:
-        helper.unlink(missing_ok=True)
-        raise RuntimeError(f"Gizli güncelleme yardımcısı başlatılamadı: {exc}") from exc
 
+    # 'runas' triggers the Windows UAC consent prompt; without this the update
+    # silently fails in Program Files for standard user accounts.
+    result = ctypes.windll.shell32.ShellExecuteW(
+        None, "runas", wscript, f'//B //Nologo "{helper}"',
+        str(current_exe.parent), 0
+    )
+    if result <= 32:
+        helper.unlink(missing_ok=True)
+        if result == 5:
+            raise RuntimeError("Güncelleme için yönetici izni gerekiyor; UAC isteği reddedildi.")
+        raise RuntimeError(f"Güncelleme yardımcısı başlatılamadı (Windows kodu: {result}).")
