@@ -125,50 +125,62 @@ def download_and_stage_update(release: dict[str, Any], progress_callback=None) -
         raise
 
 def launch_update_helper(staged_exe: str) -> None:
+    """Replace the running EXE using a hidden cmd helper; PowerShell is not used."""
     if not getattr(sys, "frozen", False):
         raise RuntimeError("Otomatik güncelleme yalnızca kurulu EXE sürümünde kullanılabilir.")
     current_exe = Path(sys.executable).resolve()
     staged = Path(staged_exe).resolve()
-    if not staged.is_file(): raise RuntimeError("İndirilen güncelleme dosyası bulunamadı.")
-    script = r'''
-param([string]$Source, [string]$Target, [int]$ParentPid)
-$ErrorActionPreference = "Stop"
-try {
-    Wait-Process -Id $ParentPid -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 700
-    if (!(Test-Path -LiteralPath $Source)) { throw "İndirilen dosya bulunamadı." }
-    $backup = "$Target.previous"
-    if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Force }
-    if (Test-Path -LiteralPath $Target) { Move-Item -LiteralPath $Target -Destination $backup -Force }
-    try {
-        Move-Item -LiteralPath $Source -Destination $Target -Force
-        Start-Process -FilePath $Target -WorkingDirectory (Split-Path -Parent $Target)
-        Start-Sleep -Seconds 3
-        if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Force }
-    } catch {
-        if (Test-Path -LiteralPath $Target) { Remove-Item -LiteralPath $Target -Force }
-        if (Test-Path -LiteralPath $backup) { Move-Item -LiteralPath $backup -Destination $Target -Force }
-        throw
-    }
-} catch {
-    Add-Type -AssemblyName PresentationFramework
-    [System.Windows.MessageBox]::Show("Sizouse güncellemesi tamamlanamadı:`n$($_.Exception.Message)", "Sizouse Güncellemesi", "OK", "Error") | Out-Null
-}
-'''
-    helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.ps1"
-    helper.write_text(script, encoding="utf-8-sig")
-    # Start the elevated helper without showing a persistent blue PowerShell console.
-    # Windows still displays its normal UAC approval prompt for the runas request.
-    import ctypes
-    import subprocess
+    if not staged.is_file():
+        raise RuntimeError("İndirilen güncelleme dosyası bulunamadı.")
 
-    parameters = subprocess.list2cmdline([
-        "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
-        "-File", str(helper), "-Source", str(staged), "-Target", str(current_exe),
-        "-ParentPid", str(os.getpid()),
-    ])
-    result = ctypes.windll.shell32.ShellExecuteW(
-        None, "runas", "powershell.exe", parameters, None, 0  # SW_HIDE
-    )
-    if result <= 32:
-        raise RuntimeError(f"Güncelleme yardımcısı başlatılamadı (Windows kodu: {result}).")
+    # No elevation is requested: the app's install directory must be writable by this user.
+    def bat_escape(value: str) -> str:
+        return value.replace("%", "%%").replace('"', '""')
+
+    helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.cmd"
+    log = Path(tempfile.gettempdir()) / "sizouse-update.log"
+    script = f"""@echo off
+setlocal
+set "SOURCE={bat_escape(str(staged))}"
+set "TARGET={bat_escape(str(current_exe))}"
+set "PARENT_PID={os.getpid()}"
+set "BACKUP=%TARGET%.previous"
+set "LOG={bat_escape(str(log))}"
+>"%LOG%" echo Sizouse update started.
+:wait_parent
+tasklist /FI "PID eq %PARENT_PID%" /NH | find "%PARENT_PID%" >nul
+if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_parent)
+if not exist "%SOURCE%" (>>"%LOG%" echo ERROR: staged file missing. & goto failed)
+if exist "%BACKUP%" del /f /q "%BACKUP%" >nul 2>&1
+if exist "%TARGET%" move /y "%TARGET%" "%BACKUP%" >>"%LOG%" 2>&1
+move /y "%SOURCE%" "%TARGET%" >>"%LOG%" 2>&1
+if errorlevel 1 goto rollback
+start "" "%TARGET%"
+timeout /t 3 /nobreak >nul
+if exist "%TARGET%" del /f /q "%BACKUP%" >nul 2>&1
+>>"%LOG%" echo Update finished.
+goto done
+:rollback
+>>"%LOG%" echo ERROR: could not replace application. Check folder permissions.
+if exist "%TARGET%" del /f /q "%TARGET%" >nul 2>&1
+if exist "%BACKUP%" move /y "%BACKUP%" "%TARGET%" >>"%LOG%" 2>&1
+:failed
+>>"%LOG%" echo Update failed. Sizouse was not updated.
+:done
+del /q "%~f0" >nul 2>&1
+endlocal
+"""
+    helper.write_text(script, encoding="utf-8")
+
+    import subprocess
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+    try:
+        subprocess.Popen(
+            [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", str(helper)],
+            cwd=str(current_exe.parent), stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=creationflags, close_fds=True,
+        )
+    except Exception as exc:
+        helper.unlink(missing_ok=True)
+        raise RuntimeError(f"Güncelleme yardımcısı başlatılamadı: {exc}") from exc
