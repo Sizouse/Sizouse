@@ -201,8 +201,8 @@ def make_discord_badge(size: int) -> Image.Image:
     return im.resize((size, size), Image.Resampling.LANCZOS)
 
 
-# Çan ve megafon aynı renkte (Steam mavisi); üzerine gelince açılır. Rozet kırmızı kalır.
-ICON_COLOR = (102, 192, 244)
+# Çan ve megafon aynı renkte (açık mavi #4FC3F7); üzerine gelince açılır. Rozet kırmızı kalır.
+ICON_COLOR = (79, 195, 247)
 
 
 def _make_header_outline_icon(filename: str, size: int, count: int = 0, hover: bool = False) -> Image.Image:
@@ -212,8 +212,8 @@ def _make_header_outline_icon(filename: str, size: int, count: int = 0, hover: b
     # Hover durumunda mavi tonu hafifçe aç; harici _mix yardimcisina bagimli degil.
     color = tuple(int(ch + (255 - ch) * 0.35) if hover else ch for ch in ICON_COLOR)
     try:
-        from .ui import asset
-        with Image.open(asset(filename)) as source:
+        from .core import resource_path  # tkinter'a bağlı değil; EXE ve geliştirme ortamında çalışır
+        with Image.open(str(resource_path(f"sizouse/assets/{filename}"))) as source:
             icon = source.convert("RGBA")
         max_w = int(ss * 0.82)
         max_h = int(ss * 0.82)

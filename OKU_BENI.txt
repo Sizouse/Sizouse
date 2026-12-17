@@ -764,3 +764,42 @@ YENİ (v1.20.3) - ÜST MENÜ SADELEŞTİ, MAĞAZA ALT MENÜSÜ
   PROFİL alt menüsü misafire kapalıdır.
 - PROFİL alt menüsündeki "Oyunlar" satırı olduğu gibi duruyor.
 - Test: python tools\test_nav_submenu.py
+
+
+YENİ (v1.27.1) - OTOMATİK GÜNCELLEME DÜZELTMESİ
+-----------------------------------------------
+Düzeltilen sorunlar (Windows'ta EXE'yi değiştiren yardımcı betik):
+  1. Tek-dosya (onefile) EXE: alt süreç kapandıktan sonra üst süreç EXE'yi kısa süre daha kilitli tutar;
+     yardımcı bir kez deneyip "EXE taşınamadı" ile bırakıyordu. Artık kilit açılana kadar yeniden dener.
+  2. Yeni sürüm GİZLİ pencerede (stil 0) başlatılıyordu, uygulama açılmamış gibi görünüyordu. Artık görünür
+     pencerede ve yükseltmesiz (explorer.exe ile) başlatılır; verileri doğru kullanıcı profilinde kalır.
+  3. Yeni EXE "taşınıyordu"; geçici klasörün kısıtlı izinlerini getirip diğer Windows kullanıcılarının
+     çalıştırmasını engelleyebilirdi. Artık kopyalanır (Program Files izinlerini devralır).
+  4. Betik UTF-8 (BOM'suz) yazılıyordu; Türkçe karakterli kullanıcı klasörleri (Şükrü gibi) yanlış okunabilirdi.
+     Artık BOM'lu UTF-16 yazılır.
+  5. Sürüm kontrolü hataları sessizce yutuluyordu; artık %TEMP%\SizouseUpdate.log dosyasına yazılır.
+     Hata kutusundaki "\n\n" yazısı gerçek satır sonuna çevrildi.
+- Test: python tools\test_updater.py   (34 kontrol, ağ gerekmez)
+
+NASIL YAYINLANIR:
+  1) Derle.bat  ->  dist\Sizouse.exe  ve  dist\SizouseKurulum.exe
+  2) Yayinla.bat  ->  GitHub CLI ile Sizouse/Sizouse deposunda v1.27.1 Release oluşturur (notlar: SURUM_NOTLARI_1.27.1.txt)
+  (Yayınlama için bir kez:  gh auth login  )
+ÖNEMLİ: Eski sürümler güncellemeyi KENDİ (hatalı) yardımcılarıyla yapar. 1.27.1'e geçişi bir kez elle yapın
+(SizouseKurulum.exe'yi çalıştırın); sonraki güncellemeler otomatik ve düzeltilmiş şekilde çalışır.
+
+YENİ (v1.27.2) - PROFİL SAYFASI SADELEŞTİ
+-----------------------------------------
+- "PROFİL ARKA PLANINI DEĞİŞTİR" düğmesi küçültüldü ("🖼 ARKA PLAN") ve profil afişinin sağ alt köşesine
+  taşındı; artık profil sayfasında ayrı bir satır kaplamıyor. İşlevi aynı: resim seç, afişin arka planı olur.
+- PROFİL ÇERÇEVESİ sistemi tamamen kaldırıldı: "✦ PROFİL ÇERÇEVESİ" düğmesi ve renk menüsü, avatarın
+  çevresindeki halka ve kayıtlı çerçeve seçimleri (users.json içindeki profile_frame_style) silindi.
+  Eski seçimler program açılınca otomatik temizlenir.
+- Değişmeyenler: üst çubuktaki durum rengi, profil sayfasındaki durum yazısı, profil arka planı, nick değiştirme.
+- Test: python tools\test_profile_cleanup.py   (+ tools\test_ui_smoke.py içinde 3 yeni kontrol)
+- Notlar: SURUM_NOTLARI_1.27.2.txt
+
+NASIL YAYINLANIR:
+  1) Derle.bat   ->  dist\Sizouse.exe  ve  dist\SizouseKurulum.exe
+  2) Yayinla.bat ->  GitHub CLI ile Sizouse/Sizouse deposunda v1.27.2 Release oluşturur
+  (Yayınlama için bir kez:  gh auth login  )

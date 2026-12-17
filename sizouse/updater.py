@@ -124,41 +124,35 @@ def download_and_stage_update(release: dict[str, Any], progress_callback=None) -
         target.unlink(missing_ok=True)
         raise
 
-def launch_update_helper(staged_exe: str) -> None:
-    """Elevated, hidden helper safely replaces the installed EXE and restarts it.
+UPDATE_LOG = Path(tempfile.gettempdir()) / "SizouseUpdate.log"
 
-    A normal user cannot overwrite an executable under Program Files. This
-    explicitly requests UAC elevation, waits for the current process to exit,
-    swaps the EXE, verifies the copied file, and rolls back on failure.
-    """
-    if not getattr(sys, "frozen", False):
-        raise RuntimeError("Otomatik güncelleme yalnızca kurulu EXE sürümünde kullanılabilir.")
 
-    current_exe = Path(sys.executable).resolve()
-    staged = Path(staged_exe).resolve()
-    if not staged.is_file():
-        raise RuntimeError("İndirilen güncelleme dosyası bulunamadı.")
-    if staged.stat().st_size < 1024 * 1024:
-        raise RuntimeError("İndirilen EXE dosyası eksik veya bozuk görünüyor.")
+def log_update_event(message: str) -> None:
+    r"""Güncelleme sorunlarını sessizce yutmak yerine %TEMP%\SizouseUpdate.log dosyasına yazar."""
+    try:
+        from datetime import datetime
+        with UPDATE_LOG.open("a", encoding="utf-8") as fh:
+            fh.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {message}\n")
+    except OSError:
+        pass
 
-    import ctypes
 
-    def vbs_quote(value: str) -> str:
-        return '"' + str(value).replace('"', '""') + '"'
+def _vbs_quote(value: str) -> str:
+    return '"' + str(value).replace('"', '""') + '"'
 
-    helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.vbs"
-    log = Path(tempfile.gettempdir()) / "SizouseUpdate.log"
-    expected_size = staged.stat().st_size
-    script = f"""Option Explicit
-Dim fso, sh, wmi, pid, target, source, backup, logPath, processes, tries
+
+# NOT: Şablon ham (raw) metindir; yer tutucular @AD@ biçimindedir (f-string kaçış karmaşasından kaçınmak için).
+_UPDATE_VBS = r'''Option Explicit
+Dim fso, sh, wmi, pid, target, source, backup, logPath, processes, tries, moved
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
-Set wmi = GetObject("winmgmts:\\\\.\\root\\cimv2")
-pid = {os.getpid()}
-target = {vbs_quote(str(current_exe))}
-source = {vbs_quote(str(staged))}
+Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+pid = @PID@
+target = @TARGET@
+source = @SOURCE@
 backup = target & ".previous"
-logPath = {vbs_quote(str(log))}
+logPath = @LOG@
+
 Sub WriteLog(msg)
   On Error Resume Next
   Dim ts
@@ -166,8 +160,17 @@ Sub WriteLog(msg)
   ts.WriteLine Now & " " & msg
   ts.Close
 End Sub
+
+Sub Restore()
+  On Error Resume Next
+  If fso.FileExists(target) Then fso.DeleteFile target, True
+  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  WriteLog "Rolled back to the previous EXE."
+End Sub
+
 WriteLog "Updater started. Target=" & target
-' The current process must exit before Windows allows replacement.
+
+' 1) Calisan Sizouse sureci kapanana kadar bekle.
 For tries = 1 To 240
   Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE ProcessId=" & pid)
   If processes.Count = 0 Then Exit For
@@ -181,54 +184,110 @@ If Not fso.FileExists(source) Then
   WriteLog "ERROR: staged update file is missing."
   WScript.Quit 11
 End If
+
 On Error Resume Next
-If fso.FileExists(backup) Then fso.DeleteFile backup, True
-Err.Clear
-If fso.FileExists(target) Then fso.MoveFile target, backup
-If Err.Number <> 0 Then
-  WriteLog "ERROR: cannot move current EXE. " & Err.Description
+
+' 2) PyInstaller tek-dosya (onefile) surumunde ust surec, alt surec kapandiktan sonra da bir sure EXE'yi kilitli
+'    tutar (gecici klasoru temizler). Bu yuzden EXE'yi yedege tasimayi kilit acilana kadar yeniden dene.
+moved = False
+For tries = 1 To 120
   Err.Clear
+  If fso.FileExists(backup) Then fso.DeleteFile backup, True
+  Err.Clear
+  fso.MoveFile target, backup
+  If Err.Number = 0 Then
+    moved = True
+    Exit For
+  End If
+  WriteLog "Waiting for the EXE to be released (try " & tries & "): " & Err.Description
+  WScript.Sleep 500
+Next
+If Not moved Then
+  WriteLog "ERROR: cannot move the current EXE after retries."
   WScript.Quit 12
 End If
-fso.MoveFile source, target
+
+' 3) KOPYALA (tasima degil): yeni dosya Program Files klasorunun izinlerini devralir; boylece diger Windows
+'    kullanicilari da calistirabilir. (Tasima, gecici klasordeki kisitli izinleri de getirirdi.)
+Err.Clear
+fso.CopyFile source, target, True
 If Err.Number <> 0 Then
   WriteLog "ERROR: cannot install new EXE. " & Err.Description
   Err.Clear
-  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  Restore
   WScript.Quit 13
 End If
 If Not fso.FileExists(target) Then
   WriteLog "ERROR: new EXE is absent after copy."
-  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  Restore
   WScript.Quit 14
 End If
-If fso.GetFile(target).Size <> {expected_size} Then
+If fso.GetFile(target).Size <> @SIZE@ Then
   WriteLog "ERROR: new EXE size verification failed."
-  fso.DeleteFile target, True
-  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  Restore
   WScript.Quit 15
 End If
 WriteLog "New EXE installed and size verified."
-sh.Run """" & target & """", 0, False
-WScript.Sleep 3000
+fso.DeleteFile source, True
+Err.Clear
+
+' 4) Yeni surumu GORUNUR pencerede ve normal (yukseltilmemis) kullanici olarak baslat.
+'    explorer.exe uzerinden acmak, UAC yukseltmesini birakir; kullanici verileri dogru profilde kalir.
+sh.Run "explorer.exe """ & target & """", 1, False
+If Err.Number <> 0 Then
+  WriteLog "explorer launch failed (" & Err.Description & "); starting directly."
+  Err.Clear
+  sh.Run """" & target & """", 1, False
+End If
+WScript.Sleep 4000
 If fso.FileExists(backup) Then fso.DeleteFile backup, True
 WriteLog "Update complete; new EXE launch requested."
-"""
-    helper.write_text(script, encoding="utf-8")
+'''
+
+
+def build_update_script(pid: int, target: str, source: str, log: str, expected_size: int) -> str:
+    """Yükseltilmiş VBScript yardımcısının metnini üretir (ayrı fonksiyon: Windows dışında da test edilebilir)."""
+    return (_UPDATE_VBS.replace("@PID@", str(int(pid))).replace("@TARGET@", _vbs_quote(target))
+            .replace("@SOURCE@", _vbs_quote(source)).replace("@LOG@", _vbs_quote(log))
+            .replace("@SIZE@", str(int(expected_size))))
+
+
+def launch_update_helper(staged_exe: str) -> None:
+    """Yükseltilmiş, gizli bir yardımcı kurulu EXE'yi güvenle değiştirir ve yeniden başlatır.
+
+    Program Files altındaki EXE'yi normal kullanıcı değiştiremez; bu yüzden UAC yükseltmesi istenir.
+    Yardımcı, çalışan süreç kapanana kadar bekler, EXE'yi yedekler (kilit açılana kadar yeniden dener),
+    yenisini KOPYALAR, boyutu doğrular, hata olursa eski sürüme geri döner ve yeni sürümü görünür pencerede başlatır.
+    """
+    if not getattr(sys, "frozen", False):
+        raise RuntimeError("Otomatik güncelleme yalnızca kurulu EXE sürümünde kullanılabilir.")
+
+    current_exe = Path(sys.executable).resolve()
+    staged = Path(staged_exe).resolve()
+    if not staged.is_file():
+        raise RuntimeError("İndirilen güncelleme dosyası bulunamadı.")
+    if staged.stat().st_size < 1024 * 1024:
+        raise RuntimeError("İndirilen EXE dosyası eksik veya bozuk görünüyor.")
+
+    import ctypes
+
+    helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.vbs"
+    script = build_update_script(os.getpid(), str(current_exe), str(staged), str(UPDATE_LOG), staged.stat().st_size)
+    helper.write_text(script, encoding="utf-16")  # BOM li UTF-16: Türkçe karakterli kullanıcı yolları WSH tarafından doğru okunur
+    log_update_event(f"Yardımcı başlatılıyor: {helper} (hedef: {current_exe})")
 
     wscript = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "wscript.exe")
     if not os.path.isfile(wscript):
         helper.unlink(missing_ok=True)
         raise RuntimeError("Windows Script Host (wscript.exe) bulunamadı.")
 
-    # 'runas' triggers the Windows UAC consent prompt; without this the update
-    # silently fails in Program Files for standard user accounts.
-    result = ctypes.windll.shell32.ShellExecuteW(
-        None, "runas", wscript, f'//B //Nologo "{helper}"',
-        str(current_exe.parent), 0
-    )
+    # 'runas' Windows UAC onay penceresini açar; standart kullanıcı hesaplarında bu olmadan güncelleme sessizce başarısız olur.
+    shell_execute = ctypes.windll.shell32.ShellExecuteW
+    shell_execute.restype = ctypes.c_void_p  # HINSTANCE: 64 bit'te int'e kırpılmasın
+    result = int(shell_execute(None, "runas", wscript, f'//B //Nologo "{helper}"', str(current_exe.parent), 0) or 0)
     if result <= 32:
         helper.unlink(missing_ok=True)
+        log_update_event(f"ShellExecute başarısız, kod {result}")
         if result == 5:
             raise RuntimeError("Güncelleme için yönetici izni gerekiyor; UAC isteği reddedildi.")
         raise RuntimeError(f"Güncelleme yardımcısı başlatılamadı (Windows kodu: {result}).")

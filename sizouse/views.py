@@ -3199,11 +3199,6 @@ class ProfileDialog(Dialog):
         self._profile_banner_image_id = hero.create_image(0, 0, anchor="nw")
         self.pic = hero
         self._profile_avatar_item = hero.create_image(70, 68, anchor="center")
-        # Avatar çerçevesi artık kare ve durum rengine bağlı değil; seçilebilir tasarımlı halka.
-        hero.create_oval(11, 9, 129, 127, outline="#263b55", width=7,
-                         tags=("avatar_frame_outer",))
-        hero.create_oval(15, 13, 125, 123, outline="#36a7ff", width=2,
-                         tags=("avatar_frame",))
         # Handle clicks on the whole avatar hit area (not just the canvas image item).
         hero.bind("<Button-1>", self._profile_avatar_click)
         public_name = (self.app.users.users.get(s.key, {}).get("name") if s else "") or (s.name if s else "")
@@ -3215,7 +3210,7 @@ class ProfileDialog(Dialog):
         self.presence_text = tk.StringVar(value=(self.app.users.users.get(s.key, {}).get(
                     "presence", getattr(self.app, "presence", "Çevrimiçi")) if s else "Çevrimiçi"))
         self._presence_colors = dict(PRESENCE_COLORS)
-        # Durum yazısı avatarın hemen altında ("• Dışarıda"); çerçeve de aynı renge boyanır.
+        # Durum yazısı avatarın hemen altında ("• Dışarıda").
         self.profile_presence_item = hero.create_text(70, 142, anchor="center", text="",
                     fill=self._presence_colors.get(self.presence_text.get(), "#35D07F"),
                     font=(FONT, 9, "bold"), tags=("profile_presence",))
@@ -3223,7 +3218,6 @@ class ProfileDialog(Dialog):
         hero.tag_bind("profile_presence", "<Leave>", lambda e: hero.configure(cursor=""))
         hero.tag_bind(self.profile_presence_item, "<Button-1>", self._open_presence_menu)
         self._refresh_profile_presence()
-        self._apply_profile_frame()
         # Kurucu etiketi yalnızca ilk kurucu hesabına verilir; yeni kayıtlar alamaz.
         is_founder = bool(s and s.role == "admin" and s.key == "admin")
         member_caption = ("KURUCU  ·  OYUN PROFİLİ" if is_founder else
@@ -3256,12 +3250,10 @@ class ProfileDialog(Dialog):
               color="#ff4545" if is_founder else MUTED).pack(anchor="e", pady=(0, 4))
         self.msg = label(self.profile_tab, "", 9, color=OK, wraplength=600)
         self.msg.pack(pady=(0, 8))
-        settings = tk.Frame(self.profile_tab, bg=PANEL)
-        settings.pack(fill="x", pady=(8, 4))
-        Btn(settings, "PROFİL ARKA PLANINI DEĞİŞTİR", self._pick_profile_background,
-            kind="ghost", size=9).pack(side="left")
-        Btn(settings, "✦ PROFİL ÇERÇEVESİ", self._open_profile_frame_menu,
-            kind="ghost", size=9).pack(side="left", padx=(8, 0))
+        # Arka plan değiştirme: afişin sağ alt köşesinde küçük düğme (ayrı satır kaplamaz).
+        self.profile_bg_button = Btn(hero, "🖼  ARKA PLAN", self._pick_profile_background,
+                                     kind="ghost", size=7, padx=7, pady=2)
+        self.profile_bg_button.place(relx=1.0, rely=1.0, anchor="se", x=-10, y=-8)
         # Şu an açık olan oyun(lar): "OYNADIĞI OYUNLAR" + yeşil "● Şu an oynuyor"
         self.now_playing_box = tk.Frame(self.profile_tab, bg=PANEL, padx=4)
         self.now_playing_box.pack(fill="x")
@@ -3454,66 +3446,11 @@ class ProfileDialog(Dialog):
         canvas = self._profile_banner_canvas
         canvas.itemconfigure(self.profile_presence_item, text="• " + presence_label(state) + " ▾", fill=color)
         canvas.coords(self.profile_presence_item, 70, 142)
-        # Durum rengi yalnızca durum etiketinde gösterilir; profil çerçevesi seçilen temada kalır.
-        self._apply_profile_frame()
 
     def _is_founder(self):
         s = self.app.sess.current
         key = str(getattr(s, "key", "") or "").strip().casefold()
         return bool(s and s.role == "admin" and key in {"admin", "sizouse"})
-
-    def _apply_profile_frame(self):
-        canvas = getattr(self, "_profile_banner_canvas", None)
-        if not canvas:
-            return
-        s = self.app.sess.current
-        data = self.app.users.users.get(s.key, {}) if s else {}
-        style = data.get("profile_frame_style", "classic")
-        styles = {
-            "classic": ("#36a7ff", "#263b55", 2, 5),
-            "neon": ("#31e6ff", "#1265b8", 3, 7),
-            "royal": ("#b69cff", "#6045a8", 3, 7),
-            "carbon": ("#aeb8c7", "#566274", 2, 6),
-            "aurora": ("#51e0ad", "#397bd8", 3, 7),
-            "gold": ("#f0c66e", "#9b7132", 4, 8),
-        }
-        inner, outer, iw, ow = styles.get(style, styles["classic"])
-        canvas.itemconfigure("avatar_frame", outline=inner, width=iw)
-        canvas.itemconfigure("avatar_frame_outer", outline=outer, width=ow)
-
-    def _open_profile_frame_menu(self, event=None):
-        s = self.app.sess.current
-        if not s or s.role == "guest":
-            return msgbox(self.app, "Üyelik gerekli",
-                          "Profil çerçevesi kullanmak için üye hesabıyla giriş yap.", "info")
-        menu = tk.Menu(self, **menu_style())
-        options = [
-            ("Klasik Mavi", "classic"),
-            ("Neon Mavi", "neon"),
-            ("Royal Mor", "royal"),
-            ("Carbon Gümüş", "carbon"),
-            ("Aurora", "aurora"),
-            ("Founder Altın", "gold"),
-        ]
-        current = self.app.users.users.get(s.key, {}).get("profile_frame_style", "classic")
-        for title, key in options:
-            caption = title + ("  ✓" if key == current else "")
-            menu.add_command(label=caption,
-                             command=lambda value=key: self._set_profile_frame(value))
-        try:
-            menu.tk_popup(event.x_root if event else self.winfo_pointerx(),
-                          event.y_root if event else self.winfo_pointery())
-        finally:
-            menu.grab_release()
-
-    def _set_profile_frame(self, style):
-        s = self.app.sess.current
-        if not s:
-            return
-        self.app.users.users[s.key]["profile_frame_style"] = style
-        self.app.users.save()
-        self._apply_profile_frame()
-        self.app.notify("Profil çerçeven güncellendi.", "ok")
 
     def _open_presence_menu(self, event=None):
         menu = tk.Menu(self, **menu_style())

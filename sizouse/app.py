@@ -63,7 +63,7 @@ from .ui import (
     msgbox, set_icon, setup_styles, tr_upper,
 )
 from . import imaging
-from .updater import check_latest_release, download_and_stage_update, launch_update_helper
+from .updater import check_latest_release, download_and_stage_update, launch_update_helper, log_update_event
 from PIL import Image, ImageTk
 from .views import (
     AdminView, ChatView, FriendsView, SupportView, DownloadsView, HomeView, ItemDialog, LibraryView, ProfileDialog, ProfilePage, StoreView, CommunityView, View, pick_image,
@@ -1231,9 +1231,9 @@ class App(tk.Tk):
             release = None
             try:
                 release = check_latest_release()
-            except Exception:
-                # İnternet/GitHub erişimi yoksa uygulamanın açılması engellenmez.
-                pass
+            except Exception as exc:
+                # İnternet/GitHub erişimi yoksa uygulamanın açılması engellenmez; ama nedeni günlüğe yazılır.
+                log_update_event(f"Sürüm kontrolü başarısız: {exc!r}")
             self.post(lambda r=release: self._finish_update_check(r))
 
         threading.Thread(target=worker, name="SizouseUpdateCheck", daemon=True).start()
@@ -1539,7 +1539,7 @@ class App(tk.Tk):
         except tk.TclError:
             pass
         messagebox.showerror("Güncelleme başarısız",
-                             f"Güncelleme indirilemedi veya doğrulanamadı.\\n\\n{error}", parent=self)
+                             f"Güncelleme indirilemedi veya doğrulanamadı.\n\n{error}", parent=self)
 
     def _finish_update_download(self, popup, staged_path: str) -> None:
         try:
@@ -1562,7 +1562,9 @@ class App(tk.Tk):
             launch_update_helper(staged_path)
             self.destroy()
         except Exception as exc:
-            messagebox.showerror("Güncelleme başlatılamadı", str(exc), parent=self)
+            log_update_event(f"Güncelleme başlatılamadı: {exc!r}")
+            messagebox.showerror("Güncelleme başlatılamadı",
+                                 f"{exc}\n\nAyrıntılar: %TEMP%\\SizouseUpdate.log", parent=self)
 
     def post(self, fn: Callable[[], None]) -> None:
         """Arka plan iş parçacığından ana iş parçacığında çalıştırmak için."""

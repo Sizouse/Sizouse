@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 APP_NAME = "Sizouse"
-APP_VERSION = "1.27.0"
+APP_VERSION = "1.27.2"
 DISCORD_URL = "https://discord.gg/UPj6PFe"
 IS_WIN = sys.platform == "win32"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Sizouse/" + APP_VERSION
@@ -382,6 +382,8 @@ class UserStore:
             k: u for k, u in raw.items()
             if isinstance(u, dict) and {"name", "salt", "hash"} <= set(u)
         }
+        for u in self.users.values():  # kaldırılan "profil çerçevesi" özelliğinin eski seçimi
+            u.pop("profile_frame_style", None)
 
     def save(self) -> None:
         with self._lock:
