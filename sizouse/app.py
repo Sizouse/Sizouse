@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import base64
+import ctypes
+from ctypes import wintypes
 import queue
 import sys
 import os
@@ -116,6 +119,9 @@ class LoginView(tk.Frame):
         self._bg_job: Optional[str] = None
         self.cv.bind("<Configure>", self._on_resize)
         self.v_user, self.v_pw = tk.StringVar(), tk.StringVar()
+        self.v_remember = tk.BooleanVar(value=False)
+        self._remember_file = data_dir() / "login_remember.json"
+        self._load_remembered_login()
         self.v_cafe, self.v_pw2 = tk.StringVar(), tk.StringVar()
         self.v_email = tk.StringVar()
         self.v_reg_user, self.v_reg_email = tk.StringVar(), tk.StringVar()
@@ -191,7 +197,6 @@ class LoginView(tk.Frame):
 
     def _login_form(self, c: tk.Frame) -> None:
         a = self.app
-        self.v_pw.set("")
         self.av_label = tk.Label(c, bg=PANEL, bd=0)
         self.av_label.pack(pady=(0, 8))
         self._update_avatar()
@@ -200,7 +205,15 @@ class LoginView(tk.Frame):
         e1.pack(fill="x", ipady=7, pady=(2, 8))
         label(c, "Şifre", 9, color=MUTED, anchor="w").pack(fill="x")
         e2 = make_entry(c, self.v_pw, 30, show="•")
-        e2.pack(fill="x", ipady=7, pady=(2, 12))
+        e2.pack(fill="x", ipady=7, pady=(2, 5))
+        remember = tk.Checkbutton(
+            c, text="Bilgilerimi Kaydet", variable=self.v_remember,
+            command=self._remember_option_changed,
+            bg=PANEL, fg=MUTED, activebackground=PANEL, activeforeground=TEXT,
+            selectcolor="#101a26", font=(FONT, 9), anchor="w", bd=0,
+            highlightthickness=0, cursor="hand2"
+        )
+        remember.pack(fill="x", pady=(0, 9))
         Btn(c, "GİRİŞ YAP", self.do_login, size=11, pady=10).pack(fill="x")
         Btn(c, "KAYIT OL", self.show_register, kind="ghost", size=10, pady=9).pack(fill="x", pady=(8, 0))
         Btn(c, "ŞİFREMİ UNUTTUM", self.show_forgot, kind="flat", size=9, pady=6).pack(fill="x", pady=(2, 0))
@@ -335,8 +348,88 @@ class LoginView(tk.Frame):
         if u.get("role") == "user" and not u.get("free") and float(u.get("balance", 0)) <= 0.01:
             self.v_pw.set("")
             return self.show("Bakiyeniz yetersiz. Lütfen kasadan bakiye yükletin.", WARN)
+        if self.v_remember.get():
+            self._save_remembered_login(self.v_user.get().strip(), self.v_pw.get())
+        else:
+            self._clear_remembered_login()
         a.begin_session(a.sess.login(key))
         self.v_pw.set("")
+
+    def _dpapi(self, raw: bytes, protect: bool) -> bytes:
+        """Windows DPAPI: şifreyi yalnızca aynı Windows kullanıcısı çözebilir."""
+        if os.name != "nt":
+            raise OSError("Güvenli parola saklama yalnızca Windows'ta desteklenir.")
+        class DATA_BLOB(ctypes.Structure):
+            _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_ubyte))]
+        def blob(data: bytes):
+            buf = (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
+            return DATA_BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))), buf
+        src, src_buf = blob(raw)
+        dst = DATA_BLOB()
+        crypt = ctypes.WinDLL("crypt32", use_last_error=True)
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        crypt.CryptProtectData.argtypes = [
+            ctypes.POINTER(DATA_BLOB), wintypes.LPCWSTR, ctypes.c_void_p,
+            ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(DATA_BLOB)
+        ]
+        crypt.CryptProtectData.restype = wintypes.BOOL
+        crypt.CryptUnprotectData.argtypes = [
+            ctypes.POINTER(DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p,
+            ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(DATA_BLOB)
+        ]
+        crypt.CryptUnprotectData.restype = wintypes.BOOL
+        kernel.LocalFree.argtypes = [ctypes.c_void_p]
+        kernel.LocalFree.restype = ctypes.c_void_p
+        if protect:
+            ok = crypt.CryptProtectData(ctypes.byref(src), "Sizouse login", None, None, None, 0x1, ctypes.byref(dst))
+        else:
+            ok = crypt.CryptUnprotectData(ctypes.byref(src), None, None, None, None, 0, ctypes.byref(dst))
+        if not ok:
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            return ctypes.string_at(dst.pbData, dst.cbData)
+        finally:
+            kernel.LocalFree(ctypes.cast(dst.pbData, ctypes.c_void_p))
+
+    def _load_remembered_login(self) -> None:
+        try:
+            payload = json.loads(self._remember_file.read_text(encoding="utf-8"))
+            encrypted = base64.b64decode(payload["password"], validate=True)
+            password = self._dpapi(encrypted, False).decode("utf-8")
+            username = str(payload.get("username", "")).strip()
+            if username and password:
+                self.v_user.set(username)
+                self.v_pw.set(password)
+                self.v_remember.set(True)
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError, UnicodeError):
+            self._clear_remembered_login()
+
+    def _save_remembered_login(self, username: str, password: str) -> None:
+        if os.name != "nt":
+            self._clear_remembered_login()
+            return
+        try:
+            encrypted = self._dpapi(password.encode("utf-8"), True)
+            self._remember_file.parent.mkdir(parents=True, exist_ok=True)
+            temp = self._remember_file.with_suffix(".tmp")
+            temp.write_text(json.dumps({
+                "username": username,
+                "password": base64.b64encode(encrypted).decode("ascii")
+            }, ensure_ascii=False), encoding="utf-8")
+            os.replace(temp, self._remember_file)
+        except (OSError, ValueError):
+            self._clear_remembered_login()
+            self.show("Bilgiler kaydedilemedi. Windows güvenli depolaması kullanılamadı.", WARN)
+
+    def _clear_remembered_login(self) -> None:
+        try:
+            self._remember_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def _remember_option_changed(self) -> None:
+        if not self.v_remember.get():
+            self._clear_remembered_login()
 
     def do_avatar(self) -> None:
         """Giriş yapmadan profil resmini değiştir: önce kullanıcı adı + şifre doğrulanır."""
