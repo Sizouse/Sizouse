@@ -1327,12 +1327,9 @@ class App(tk.Tk):
     def _finish_update_install(self, staged_path: str) -> None:
         from tkinter import messagebox
         try:
+            # Kurulum yardımcısı başlatıldıktan sonra bilgilendirme penceresi
+            # gösterme; uygulamayı doğrudan kapat ki güncelleme sessiz ilerlesin.
             launch_update_helper(staged_path)
-            messagebox.showinfo(
-                "Sizouse Güncellemesi",
-                "Güncelleme hazırlığı tamamlandı. Windows izin verirse Sizouse kapatılıp yeni sürümle yeniden açılacak.",
-                parent=self,
-            )
             self.destroy()
         except Exception as exc:
             messagebox.showerror("Güncelleme başlatılamadı", str(exc), parent=self)
