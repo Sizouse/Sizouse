@@ -90,7 +90,7 @@ def publish_release_with_gh(tag: str, title: str, notes: str, assets: list[str])
                   "--title", title.strip(), "--notes", notes.strip(), "--target", "main", "--latest"])
     return result.stdout.strip() or f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPOSITORY}/releases/tag/{tag}"
 
-def download_and_stage_update(release: dict[str, Any]) -> str:
+def download_and_stage_update(release: dict[str, Any], progress_callback=None) -> str:
     url = str(release.get("download_url") or "")
     if not (url.startswith("https://github.com/") or url.startswith("https://objects.githubusercontent.com/")):
         raise RuntimeError("Güncelleme adresi güvenli bir GitHub HTTPS adresi değil.")
@@ -101,10 +101,19 @@ def download_and_stage_update(release: dict[str, Any]) -> str:
     digest = hashlib.sha256()
     try:
         with urllib.request.urlopen(req, timeout=90) as response, target.open("wb") as out:
+            total = int(response.headers.get("Content-Length") or 0)
+            done = 0
+            if progress_callback:
+                progress_callback(done, total)
             while True:
                 chunk = response.read(1024 * 1024)
-                if not chunk: break
-                out.write(chunk); digest.update(chunk)
+                if not chunk:
+                    break
+                out.write(chunk)
+                digest.update(chunk)
+                done += len(chunk)
+                if progress_callback:
+                    progress_callback(done, total)
         expected = str(release.get("digest") or "")
         if expected.startswith("sha256:") and digest.hexdigest().lower() != expected[7:].lower():
             raise RuntimeError("İndirilen dosyanın SHA-256 doğrulaması başarısız.")

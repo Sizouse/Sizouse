@@ -19,6 +19,7 @@ import time
 import re
 import webbrowser
 import tkinter as tk
+from tkinter import ttk
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -1165,11 +1166,33 @@ class App(tk.Tk):
         self._update_check_running = False
         if release:
             version = str(release.get("version") or "")
-            if version and version != getattr(self, "_update_notice_version", ""):
+            if version:
+                self._available_update = release
                 self._update_notice_version = version
-                self._show_update_notice(release)
+                self._set_update_button_visible(True)
+        else:
+            self._available_update = None
+            self._set_update_button_visible(False)
         # Uygulama açık kaldığı sürece yeni sürümleri de fark et.
         self.after(6 * 60 * 60 * 1000, self._check_for_updates)
+
+    def _set_update_button_visible(self, visible: bool) -> None:
+        button = getattr(self, "update_btn", None)
+        if not button:
+            return
+        try:
+            if visible:
+                if not button.winfo_manager():
+                    button.pack(side="right", padx=(6, 0), before=self.mega_btn)
+            else:
+                button.pack_forget()
+        except tk.TclError:
+            pass
+
+    def _open_update_notice(self, event=None) -> None:
+        release = getattr(self, "_available_update", None)
+        if release:
+            self._show_update_notice(release)
 
     def _show_update_notice(self, release: dict) -> None:
         """Kullanıcıya uygulama içinde, kapatılabilir bir güncelleme bildirimi göster."""
@@ -1239,18 +1262,67 @@ class App(tk.Tk):
                 parent=self,
             )
             return
-        self.notify("Güncelleme indiriliyor…", "info")
+
+        popup = tk.Toplevel(self)
+        popup.title("Sizouse Güncellemesi")
+        popup.configure(bg=PANEL)
+        popup.resizable(False, False)
+        popup.transient(self)
+        popup.grab_set()
+        popup.geometry("420x165")
+        outer = tk.Frame(popup, bg=PANEL, padx=20, pady=18)
+        outer.pack(fill="both", expand=True)
+        tk.Label(outer, text=f"Sizouse v{release.get('version', '')} indiriliyor",
+                 bg=PANEL, fg=TEXT, font=(FONT, 12, "bold")).pack(anchor="w")
+        progress_var = tk.DoubleVar(value=0)
+        progress = ttk.Progressbar(outer, maximum=100, variable=progress_var, mode="determinate")
+        progress.pack(fill="x", pady=(18, 8))
+        detail_var = tk.StringVar(value="İndirme hazırlanıyor…")
+        tk.Label(outer, textvariable=detail_var, bg=PANEL, fg=MUTED, font=(FONT, 9)).pack(anchor="w")
+        self._update_progress_popup = popup
+
+        def report(done: int, total: int) -> None:
+            percent = (done / total * 100) if total > 0 else 0
+            mb_done = done / (1024 * 1024)
+            mb_total = total / (1024 * 1024) if total > 0 else 0
+            def paint():
+                if not popup.winfo_exists():
+                    return
+                progress_var.set(percent)
+                detail_var.set(f"%{percent:.0f}  ·  {mb_done:.1f} / {mb_total:.1f} MB" if total > 0
+                               else f"{mb_done:.1f} MB indirildi")
+            self.post(paint)
 
         def worker() -> None:
             try:
-                staged = download_and_stage_update(release)
-                self.post(lambda p=staged: self._finish_update_install(p))
+                staged = download_and_stage_update(release, progress_callback=report)
+                self.post(lambda p=staged: self._finish_update_download(popup, p))
             except Exception as exc:
-                self.post(lambda e=str(exc): messagebox.showerror(
-                    "Güncelleme başarısız", f"Güncelleme indirilemedi veya doğrulanamadı.\n\n{e}", parent=self
-                ))
+                self.post(lambda e=str(exc): self._update_download_failed(popup, e))
 
         threading.Thread(target=worker, name="SizouseUpdateDownload", daemon=True).start()
+
+    def _update_download_failed(self, popup, error: str) -> None:
+        from tkinter import messagebox
+        try:
+            popup.destroy()
+        except tk.TclError:
+            pass
+        messagebox.showerror("Güncelleme başarısız",
+                             f"Güncelleme indirilemedi veya doğrulanamadı.\\n\\n{error}", parent=self)
+
+    def _finish_update_download(self, popup, staged_path: str) -> None:
+        try:
+            popup.destroy()
+        except tk.TclError:
+            pass
+        from tkinter import messagebox
+        if messagebox.askyesno("İndirme tamamlandı",
+                               "Güncelleme indirildi ve doğrulandı. Şimdi kurulup Sizouse yeniden başlatılsın mı?",
+                               parent=self):
+            self._finish_update_install(staged_path)
+        else:
+            self.notify("Güncelleme indirildi. Kurulum daha sonra yapılabilir.", "info")
 
     def _finish_update_install(self, staged_path: str) -> None:
         from tkinter import messagebox
@@ -1360,15 +1432,20 @@ class App(tk.Tk):
         self.mega_btn.bind("<Button-1>", lambda e: self.toggle_announcements())
         self.mega_btn.bind("<Enter>", lambda e: self._mega_hover(True))
         self.mega_btn.bind("<Leave>", lambda e: self._mega_hover(False))
+        # Yeni sürüm varsa megafonun solunda yeşil indirme simgesi göster.
+        self.update_btn = tk.Canvas(right, width=36, height=36, bg=BG_DEEP,
+                                    highlightthickness=0, bd=0, cursor="hand2")
+        self.update_btn.create_oval(2, 2, 34, 34, fill="#16B900", outline="#16B900")
+        self.update_btn.create_rectangle(16, 9, 20, 21, fill="white", outline="white")
+        self.update_btn.create_polygon(9, 19, 18, 28, 27, 19, fill="white", outline="white")
+        self.update_btn.bind("<Button-1>", self._open_update_notice)
+        self.update_btn.pack_forget()
         self.l_user = label(info, "", 10, True, bg=BG_DEEP)
         self.l_user.pack(anchor="e")
         self.l_user.configure(cursor="hand2")
-        menu_type = getattr(tk, "Menu", None)
-        self.profile_menu = menu_type(self, **menu_style()) if menu_type else None
-        if self.profile_menu is not None:
-            self.profile_menu.add_command(label="Profil", command=lambda: self.show("profile"))
-            self.profile_menu.add_command(label="Bildirim ve Ses Ayarları",
-                                          command=lambda: NotificationSettingsDialog(self).run())
+        # Kullanıcı adının üzerine gelince açılan eski Profil / Bildirim ve Ses Ayarları
+        # menüsü kaldırıldı. Hesap adına tıklama mevcut profil sayfasını açmaya devam eder.
+        self.profile_menu = None
         self.l_user.bind("<Enter>", self._profile_hover_enter)
         self.l_user.bind("<Leave>", self._profile_hover_leave)
         self.l_user.bind("<Button-1>", lambda e: self.open_profile())

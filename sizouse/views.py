@@ -1607,14 +1607,14 @@ class AdminView(View):
         row = tk.Frame(fields, bg=PANEL)
         row.pack(fill="x", pady=(0, 8))
         label(row, "Sürüm etiketi", 9, color=MUTED).pack(side="left")
-        version_var = tk.StringVar(value="1.20.6")
+        version_var = tk.StringVar(value="1.20.7")
         version_entry = tk.Entry(row, textvariable=version_var, bg=PANEL2, fg=TEXT, insertbackground=TEXT,
                                  relief="flat", font=(FONT, 10), width=18)
         version_entry.pack(side="left", padx=(12, 0), ipady=7)
         label(row, "Örnek: 1.20.6 (kurulu sürümden büyük olmalı)", 8, color=MUTED).pack(side="left", padx=10)
 
         label(fields, "Release başlığı", 9, color=MUTED).pack(anchor="w", pady=(4, 4))
-        title_var = tk.StringVar(value="Sizouse 1.20.6")
+        title_var = tk.StringVar(value="Sizouse 1.20.7")
         title_entry = tk.Entry(fields, textvariable=title_var, bg=PANEL2, fg=TEXT, insertbackground=TEXT,
                                relief="flat", font=(FONT, 10))
         title_entry.pack(fill="x", ipady=7, pady=(0, 8))

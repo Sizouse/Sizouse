@@ -217,6 +217,16 @@ class AnnouncementStore:
                 return True
         return False
 
+    def clear_all(self) -> None:
+        """Tüm duyuruları ve onlara ait görselleri temizler (yalnızca yönetim arayüzünden çağrılır)."""
+        with self._lock:
+            for item in self.items:
+                _delete_image(str(item.get("image") or ""))
+            self.items = []
+            self.seen = {}
+            self._mem_seen = {}
+            self._save()
+
     def mark_seen(self, user: str, ids: Optional[list[str]] = None, guest: bool = False) -> int:
         """Verilen (ya da tüm) duyuruları kullanıcı için görüldü yapar. Yeni işaretlenen sayısını döndürür."""
         with self._lock:

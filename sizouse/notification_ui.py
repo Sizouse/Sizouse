@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 import time
 import tkinter as tk
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 from typing import TYPE_CHECKING, Optional
 
 from PIL import ImageTk
@@ -127,7 +127,10 @@ class NotificationPopup(tk.Toplevel):
         label(head, "BİLDİRİMLER", 11, True, bg=BG_DEEP).pack(side="left", padx=(14, 6), pady=12)
         if unread:
             tk.Label(head, text=f" {unread} yeni ", bg="#e8202e", fg="white", font=(FONT, 8, "bold")).pack(side="left")
-        Btn(head, "⚙", self._settings, kind="flat", size=11, padx=8, pady=2).pack(side="right", padx=(0, 6))
+        s = self.app.sess.current
+        prefs = prefs_for(self.app.users, s.key if s and s.role != "guest" else "")
+        mute_text = "SESİ AÇ" if not prefs.get("enabled", True) else "SESİ KAPAT"
+        Btn(head, mute_text, self._toggle_sound, kind="flat", size=8, padx=6, pady=4).pack(side="right", padx=(0, 6))
         Btn(head, "TEMİZLE", self._clear, kind="flat", size=8, padx=6, pady=4).pack(side="right")
         Btn(head, "TÜMÜNÜ OKU", self._read_all, kind="flat", size=8, padx=6, pady=4).pack(side="right")
         tk.Frame(self.inner, bg=ACCENT_D, height=1).pack(fill="x")
@@ -191,9 +194,14 @@ class NotificationPopup(tk.Toplevel):
         self.app.refresh_bell()
         self._build()
 
-    def _settings(self) -> None:
-        self.close()
-        NotificationSettingsDialog(self.app).run()
+    def _toggle_sound(self) -> None:
+        s = self.app.sess.current
+        if not s or s.role == "guest":
+            return
+        prefs = prefs_for(self.app.users, s.key)
+        prefs["enabled"] = not bool(prefs.get("enabled", True))
+        save_prefs(self.app.users, s.key, prefs)
+        self._build()
 
 
 # =========================================================================== ekran içi bildirim kutusu
@@ -447,6 +455,17 @@ class AnnouncementPopup(tk.Toplevel):
         self.close()
         self.app.show("admin", tab="announcements")
 
+    def _clear_all(self) -> None:
+        if not self.app.sess.is_admin:
+            return
+        if not messagebox.askyesno("Duyuruları temizle",
+                                   "Tüm kullanıcılar için bütün duyurular silinsin mi?", parent=self):
+            return
+        self.app.announcements.clear_all()
+        self._new.clear()
+        self.app.refresh_megaphone(force=True)
+        self._build()
+
     # ---- çizim
     def _build(self) -> None:
         for w in self.inner.winfo_children():
@@ -462,6 +481,7 @@ class AnnouncementPopup(tk.Toplevel):
             tk.Label(head, text=f" {len(self._new)} yeni ", bg="#e8202e", fg="white",
                      font=(FONT, 8, "bold")).pack(side="left")
         if self.app.sess.is_admin:
+            Btn(head, "TEMİZLE", self._clear_all, kind="flat", size=8, padx=8, pady=4).pack(side="right", padx=(0, 6))
             Btn(head, "YÖNET", self._manage, kind="flat", size=8, padx=8, pady=4).pack(side="right", padx=(0, 8))
         tk.Frame(self.inner, bg=ACCENT_D, height=1).pack(fill="x")
 
