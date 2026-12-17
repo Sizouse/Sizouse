@@ -209,6 +209,8 @@ def _make_header_outline_icon(filename: str, size: int, count: int = 0, hover: b
     """Üst çubuk için referans görseldeki ince mavi çizgi ikonları üretir."""
     ss = max(1, int(size)) * 4
     im = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
+    # Hover durumunda mavi tonu hafifçe aç; harici _mix yardimcisina bagimli degil.
+    color = tuple(int(ch + (255 - ch) * 0.35) if hover else ch for ch in ICON_COLOR)
     try:
         from .ui import asset
         with Image.open(asset(filename)) as source:
@@ -218,12 +220,36 @@ def _make_header_outline_icon(filename: str, size: int, count: int = 0, hover: b
         scale = min(max_w / icon.width, max_h / icon.height)
         icon = icon.resize((max(1, int(icon.width * scale)), max(1, int(icon.height * scale))), Image.Resampling.LANCZOS)
         alpha = icon.getchannel("A")
-        color = _mix(ICON_COLOR, 0.35 if hover else 0.0)
-        tint = Image.new("RGBA", icon.size, color)
+        tint = Image.new("RGBA", icon.size, color + (255,))
         tint.putalpha(alpha)
         im.alpha_composite(tint, ((ss - tint.width) // 2, (ss - tint.height) // 2))
     except Exception:  # noqa: BLE001
-        pass
+        # EXE/PyInstaller ortaminda PNG kaynagi bulunamazsa ikonun tamamen
+        # kaybolmasini onle: ayni Steam mavisiyle vektor yedegi ciz.
+        d = ImageDraw.Draw(im)
+        c = color + (255,)
+        lw = max(3, int(ss * 0.075))
+        if filename == "bell_outline.png":
+            # Çan kubbesi, alt kenar ve tokmak
+            d.arc((ss*0.22, ss*0.10, ss*0.78, ss*0.78),
+                  start=185, end=355, fill=c, width=lw)
+            d.line([(ss*0.22, ss*0.43), (ss*0.22, ss*0.70),
+                    (ss*0.12, ss*0.78), (ss*0.88, ss*0.78),
+                    (ss*0.78, ss*0.70), (ss*0.78, ss*0.43)],
+                   fill=c, width=lw, joint="curve")
+            d.arc((ss*0.39, ss*0.72, ss*0.61, ss*0.91),
+                  start=0, end=180, fill=c, width=lw)
+        else:
+            # Megafon gövdesi, ağız ve tutma kolu
+            d.polygon([(ss*0.12, ss*0.40), (ss*0.68, ss*0.22),
+                       (ss*0.68, ss*0.78), (ss*0.12, ss*0.60)],
+                      outline=c, fill=None)
+            d.line([(ss*0.68, ss*0.22), (ss*0.88, ss*0.12),
+                    (ss*0.88, ss*0.88), (ss*0.68, ss*0.78)],
+                   fill=c, width=lw, joint="curve")
+            d.line([(ss*0.25, ss*0.62), (ss*0.32, ss*0.88),
+                    (ss*0.47, ss*0.88), (ss*0.43, ss*0.66)],
+                   fill=c, width=lw, joint="curve")
     if count > 0:
         d = ImageDraw.Draw(im)
         txt = str(count) if count < 10 else "9+"

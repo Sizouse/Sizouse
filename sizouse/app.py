@@ -1537,14 +1537,15 @@ class App(tk.Tk):
         self.bell_btn.configure(image=self.images.bell(36, max(0, self._notif_count), on))
 
     def _set_bell_visible(self, on: bool) -> None:
-        """Çan yalnızca üyelerde görünür; megafon herkeste. Sıra (sağdan sola): avatar, çan, megafon."""
+        """Megafon ve bildirim simgeleri üst menüde sürekli görünür."""
         try:
-            self.bell_btn.pack_forget()
-            self.mega_btn.pack_forget()
-            if on:
+            # Her iki ikon da tüm hesap türlerinde görünür; yalnızca güncelleme
+            # indirme simgesi yeni sürüm bulunduğunda ayrıca gösterilir.
+            if not self.bell_btn.winfo_manager():
                 self.bell_btn.pack(side="right", padx=(6, 0))
-            self.mega_btn.pack(side="right", padx=(6, 0))
-        except tk.TclError:
+            if not self.mega_btn.winfo_manager():
+                self.mega_btn.pack(side="right", padx=(6, 0))
+        except (tk.TclError, AttributeError):
             pass
 
     # ---- duyurular (megafon)
