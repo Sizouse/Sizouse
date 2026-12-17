@@ -5,7 +5,7 @@ a = Analysis(
     ['Sizouse.py'],
     pathex=[],
     binaries=[],
-    datas=[('C:/Users/sibel/Downloads/Sizouse_Guncelleme_Merkezi_Entegre (1)/Sizouse/sizouse/assets', 'sizouse/assets'), ('C:/Users/sibel/Downloads/Sizouse_Guncelleme_Merkezi_Entegre (1)/Sizouse/sizouse/catalog.json', 'sizouse')],
+    datas=[('C:/Users/sibel/Downloads/Sizouse_Guncelleme_Se%C3%A7Find_Hatasi_Duzeltildi/Sizouse/sizouse/assets', 'sizouse/assets'), ('C:/Users/sibel/Downloads/Sizouse_Guncelleme_Se%C3%A7Find_Hatasi_Duzeltildi/Sizouse/sizouse/catalog.json', 'sizouse')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['C:/Users/sibel/Downloads/Sizouse_Guncelleme_Merkezi_Entegre (1)/Sizouse/sizouse/assets/sizouse.ico'],
+    icon=['C:/Users/sibel/Downloads/Sizouse_Guncelleme_Se%C3%A7Find_Hatasi_Duzeltildi/Sizouse/sizouse/assets/sizouse.ico'],
 )

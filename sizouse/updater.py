@@ -125,7 +125,7 @@ def download_and_stage_update(release: dict[str, Any], progress_callback=None) -
         raise
 
 def launch_update_helper(staged_exe: str) -> None:
-    """Replace the running EXE using a hidden cmd helper; PowerShell is not used."""
+    """Replace the running EXE via hidden Windows Script Host; never opens CMD/find."""
     if not getattr(sys, "frozen", False):
         raise RuntimeError("Otomatik güncelleme yalnızca kurulu EXE sürümünde kullanılabilir.")
     current_exe = Path(sys.executable).resolve()
@@ -133,54 +133,81 @@ def launch_update_helper(staged_exe: str) -> None:
     if not staged.is_file():
         raise RuntimeError("İndirilen güncelleme dosyası bulunamadı.")
 
-    # No elevation is requested: the app's install directory must be writable by this user.
-    def bat_escape(value: str) -> str:
-        return value.replace("%", "%%").replace('"', '""')
+    # Use a hidden .vbs helper. The previous CMD/tasklist|find loop could expose
+    # a console selection window ("Seç find ...") during replacement.
+    def vbs_quote(value: str) -> str:
+        return '"' + str(value).replace('"', '""') + '"'
 
-    helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.cmd"
+    helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.vbs"
     log = Path(tempfile.gettempdir()) / "sizouse-update.log"
-    script = f"""@echo off
-setlocal
-set "SOURCE={bat_escape(str(staged))}"
-set "TARGET={bat_escape(str(current_exe))}"
-set "PARENT_PID={os.getpid()}"
-set "BACKUP=%TARGET%.previous"
-set "LOG={bat_escape(str(log))}"
->"%LOG%" echo Sizouse update started.
-:wait_parent
-tasklist /FI "PID eq %PARENT_PID%" /NH | find "%PARENT_PID%" >nul
-if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait_parent)
-if not exist "%SOURCE%" (>>"%LOG%" echo ERROR: staged file missing. & goto failed)
-if exist "%BACKUP%" del /f /q "%BACKUP%" >nul 2>&1
-if exist "%TARGET%" move /y "%TARGET%" "%BACKUP%" >>"%LOG%" 2>&1
-move /y "%SOURCE%" "%TARGET%" >>"%LOG%" 2>&1
-if errorlevel 1 goto rollback
-start "" "%TARGET%"
-timeout /t 3 /nobreak >nul
-if exist "%TARGET%" del /f /q "%BACKUP%" >nul 2>&1
->>"%LOG%" echo Update finished.
-goto done
-:rollback
->>"%LOG%" echo ERROR: could not replace application. Check folder permissions.
-if exist "%TARGET%" del /f /q "%TARGET%" >nul 2>&1
-if exist "%BACKUP%" move /y "%BACKUP%" "%TARGET%" >>"%LOG%" 2>&1
-:failed
->>"%LOG%" echo Update failed. Sizouse was not updated.
-:done
-del /q "%~f0" >nul 2>&1
-endlocal
+    script = f"""Option Explicit
+Dim fso, sh, wmi, pid, target, source, backup, logPath, query, processes, i
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set sh = CreateObject("WScript.Shell")
+Set wmi = GetObject("winmgmts:\\\\.\\root\\cimv2")
+pid = {os.getpid()}
+target = {vbs_quote(str(current_exe))}
+source = {vbs_quote(str(staged))}
+backup = target & ".previous"
+logPath = {vbs_quote(str(log))}
+Sub WriteLog(msg)
+  On Error Resume Next
+  Dim ts
+  Set ts = fso.OpenTextFile(logPath, 8, True)
+  ts.WriteLine Now & " " & msg
+  ts.Close
+End Sub
+WriteLog "Updater started."
+Do
+  Set processes = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE ProcessId=" & pid)
+  If processes.Count = 0 Then Exit Do
+  WScript.Sleep 700
+Loop
+On Error Resume Next
+If Not fso.FileExists(source) Then
+  WriteLog "ERROR: staged update missing."
+  WScript.Quit 2
+End If
+If fso.FileExists(backup) Then fso.DeleteFile backup, True
+If fso.FileExists(target) Then fso.MoveFile target, backup
+If Err.Number <> 0 Then
+  WriteLog "ERROR: cannot back up current EXE: " & Err.Description
+  Err.Clear
+  WScript.Quit 3
+End If
+fso.MoveFile source, target
+If Err.Number <> 0 Then
+  WriteLog "ERROR: cannot install update: " & Err.Description
+  Err.Clear
+  If fso.FileExists(backup) Then fso.MoveFile backup, target
+  WScript.Quit 4
+End If
+sh.Run """" & target & """", 0, False
+WScript.Sleep 3000
+If fso.FileExists(target) Then
+  If fso.FileExists(backup) Then fso.DeleteFile backup, True
+  WriteLog "Update finished."
+Else
+  WriteLog "ERROR: updated EXE did not start."
+  If fso.FileExists(backup) Then fso.MoveFile backup, target
+End If
 """
     helper.write_text(script, encoding="utf-8")
 
     import subprocess
+    wscript = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "wscript.exe")
+    if not os.path.isfile(wscript):
+        helper.unlink(missing_ok=True)
+        raise RuntimeError("Windows Script Host (wscript.exe) bulunamadı.")
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
     try:
         subprocess.Popen(
-            [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", str(helper)],
+            [wscript, "//B", "//Nologo", str(helper)],
             cwd=str(current_exe.parent), stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=creationflags, close_fds=True,
         )
     except Exception as exc:
         helper.unlink(missing_ok=True)
-        raise RuntimeError(f"Güncelleme yardımcısı başlatılamadı: {exc}") from exc
+        raise RuntimeError(f"Gizli güncelleme yardımcısı başlatılamadı: {exc}") from exc
+
