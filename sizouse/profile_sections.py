@@ -10,7 +10,7 @@ import time
 import tkinter as tk
 from typing import Optional
 
-from .core import PRESENCE_COLORS, fmt_ago, fmt_date, fmt_duration, last_online_text, presence_label, presence_of
+from .core import PRESENCE_COLORS, fmt_ago, fmt_date, fmt_hours, last_online_text, presence_label, presence_of
 from .profile_stats import compute_badges, hours_text, user_stats
 from .social import screenshot_items, showcase_items
 from .ui import (ACCENT, ACCENT_D, ACCENT_H, DANGER, FONT, LINE, MUTED, OK, PANEL, PANEL2, TEXT, WARN, Btn,
@@ -144,7 +144,7 @@ def render_activity(self, inner, key: str) -> None:
     for it in app.lib.items:
         st = gstats.get(it.id)
         if isinstance(st, dict) and float(st.get("last_played", 0) or 0):
-            ev.append((float(st["last_played"]), "🎮", f"{it.name} oynadın", f"Toplam {fmt_duration(int(st.get('playtime', 0) or 0))}"))
+            ev.append((float(st["last_played"]), "🎮", f"{it.name} oynadın", f"Toplam {fmt_hours(int(st.get('playtime', 0) or 0))}"))
         shots = screenshot_items(user, it.id)
         if shots:
             ev.append((max(float(x.get("ts", 0) or 0) for x in shots), "📷", f"{it.name} için {len(shots)} ekran görüntüsü yükledin", ""))

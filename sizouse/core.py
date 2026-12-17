@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 APP_NAME = "Sizouse"
-APP_VERSION = "1.27.2"
+APP_VERSION = "1.28.0"
 DISCORD_URL = "https://discord.gg/UPj6PFe"
 IS_WIN = sys.platform == "win32"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Sizouse/" + APP_VERSION
@@ -100,13 +100,21 @@ def fmt_duration(sec: float) -> str:
     return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
 
 
+def fmt_hours(sec: float) -> str:
+    """Oynama süresini yalnızca SAAT olarak yazar (dakika/saniye gösterilmez). Örn: '1.250 saat'."""
+    sec = int(max(0, sec or 0))
+    if sec <= 0:
+        return "0 saat"
+    if sec < 3600:
+        return "1 saatten az"
+    return f"{sec // 3600:,}".replace(",", ".") + " saat"
+
+
 def fmt_playtime(sec: int) -> str:
+    """Toplam oynama süresi: yalnızca saat (v1.28.0'dan itibaren dakika/saniye yok)."""
     if sec <= 0:
         return "Henüz yok"
-    if sec < 60:
-        return "1 dk'dan az"
-    h, m = divmod(sec // 60, 60)
-    return f"{h} sa {m} dk" if h else f"{m} dk"
+    return fmt_hours(sec)
 
 
 def fmt_date(ts: float) -> str:

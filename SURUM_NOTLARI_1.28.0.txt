@@ -1,0 +1,9 @@
+Son Oynananlar yeniden tasarlandı, süreler artık saat cinsinden.
+
+- "Son Oynanan Oyunlar" kartları tamamen yenilendi: geniş oyun kapağı, büyük saat sayısı,
+  en çok oynanan oyuna göre ilerleme çubuğu, "Şu an oynuyor" rozeti ve ekran görüntüleri düğmesi.
+  Kendi profilin, topluluk profili ve arkadaş profili aynı tasarımı kullanır.
+- Toplam oynama süresi artık yalnızca SAAT olarak gösterilir (örn. 1.250 saat). Dakika ve saniye
+  gösterilmez; 1 saatten kısa süreler "1 saatten az" yazar. Ana sayfa, kütüphane, oyun detayı ve
+  profil etkinliklerinde geçerlidir.
+- İnternet kafe oturum süresi ve kasa ücreti hesabı değişmedi (SS:DD:SN biçimi orada kalır).

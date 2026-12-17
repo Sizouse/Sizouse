@@ -21,7 +21,7 @@ def check(cond, msg):
 print("Biçimlendirme")
 check(core.fmt_money(1234.5) == "1.234,50 ₺", "para biçimi TR")
 check(core.fmt_duration(3725) == "01:02:05", "süre biçimi")
-check(core.fmt_playtime(0) == "Henüz yok" and core.fmt_playtime(3720) == "1 sa 2 dk", "oynama süresi")
+check(core.fmt_playtime(0) == "Henüz yok" and core.fmt_playtime(3720) == "1 saat" and core.fmt_playtime(4500000) == "1.250 saat" and core.fmt_hours(1800) == "1 saatten az", "oynama süresi (yalnızca saat)")
 
 print("Kullanıcılar")
 us = core.UserStore()

@@ -24,7 +24,7 @@ from .notification_ui import AnnouncementDetail
 from .core import (
     fmt_ago,
     Item, covers_dir, create_item_bat, create_item_exe, create_item_lnk, create_lnk, desktop_dir,
-    catalog_action, fetch_favicon, fetch_steam_header, fmt_date, fmt_duration, fmt_money, fmt_playtime, fmt_size, load_catalog,
+    catalog_action, fetch_favicon, fetch_steam_header, fmt_date, fmt_hours, fmt_money, fmt_playtime, fmt_size, load_catalog,
     open_path, reveal_in_explorer, safe_name, scan_start_menu, scan_steam, self_command,
     set_startup, startup_enabled, IS_WIN, APP_VERSION, is_running,
     PRESENCE_COLORS, PRESENCE_PICKABLE, last_online_text, presence_of, presence_label,
@@ -3648,46 +3648,18 @@ class ProfileDialog(Dialog):
                   "Henüz bu kullanıcıya ait oyun süresi yok. Oyun oynadıkça burada görünecek.",
                   9, color=MUTED, bg=PANEL).pack(anchor="w", pady=6)
             return
-        for last_ts, item, stat in recent[:5]:
-            row = tk.Frame(self.recent_games_box, bg=PANEL2, padx=8, pady=6)
-            row.pack(fill="x", pady=3)
-            try:
-                img = self.app.images.cover(item, 150, 58)
-                pic = tk.Label(row, image=img, bg=PANEL2)
-                pic.image = img
-                pic.pack(side="left", padx=(0, 10))
-            except Exception:
-                pass
-            info = tk.Frame(row, bg=PANEL2)
-            info.pack(side="left", fill="x", expand=True)
-            label(info, item.name, 10, True, bg=PANEL2).pack(anchor="w")
-            last = datetime.fromtimestamp(last_ts).strftime("%d %b %Y")
-            seconds = int(stat.get("playtime", 0) or 0)
-            label(info, f"Toplam oynama: {fmt_duration(seconds)}  ·  Son oynama: {last}",
-                  8, color=MUTED, bg=PANEL2).pack(anchor="w", pady=(3, 0))
-            n_shots = screenshot_count(user, item.id)
-            shot_btn = tk.Label(info, text=f"📷  Ekran Görüntüleri  {n_shots}", bg="#1b2a44", fg="#9fc0ff",
-                                font=(FONT, 8, "bold"), padx=10, pady=3, cursor="hand2")
-            shot_btn.pack(anchor="w", pady=(6, 0))
-            shot_btn.bind("<Button-1>", lambda e, it=item: ScreenshotWindow(self.winfo_toplevel(), self.app, session.key, it, True, on_change=self._load_recent_games).open())
-            shot_btn.bind("<Enter>", lambda e, w=shot_btn: w.configure(bg=ACCENT_D, fg=TEXT))
-            shot_btn.bind("<Leave>", lambda e, w=shot_btn: w.configure(bg="#1b2a44", fg="#9fc0ff"))
-            # CS2 profil kartı görseli Son Oynananlar satırında kullanılmaz.
-            # Soldaki normal Steam oyun kapağı korunur.
-            art_path = getattr(item, "profile_art", "")
-            is_cs2 = "counter-strike 2" in item.name.casefold()
-            if not is_cs2 and art_path and os.path.isfile(art_path):
-                try:
-                    from PIL import Image, ImageTk, ImageOps
-                    with Image.open(art_path) as source:
-                        art = ImageOps.fit(source.convert("RGB"), (180, 64),
-                                           method=Image.Resampling.LANCZOS)
-                    art_photo = ImageTk.PhotoImage(art)
-                    art_label = tk.Label(row, image=art_photo, bg=PANEL2, bd=0)
-                    art_label.image = art_photo
-                    art_label.pack(side="right", padx=(8, 4))
-                except Exception:
-                    pass
+        from .recent_ui import recent_game_card
+        shown = recent[:5]
+        max_sec = max([int(st.get("playtime", 0) or 0) for _, _, st in shown] + [1])
+        self._rc_img_store = []
+        for last_ts, item, stat in shown:
+            card = recent_game_card(
+                self.recent_games_box, self.app, item, stat, last_ts, max_sec=max_sec,
+                photos=self._rc_img_store, playing=is_running(item.id),
+                shots_count=screenshot_count(user, item.id),
+                on_shots=lambda it=item: ScreenshotWindow(self.winfo_toplevel(), self.app, session.key, it, True,
+                                                          on_change=self._load_recent_games).open())
+            card.pack(fill="x", pady=4)
 
     def _build_groups(self):
         from .group_ui import build_groups_section
@@ -5312,7 +5284,7 @@ class PublicProfileWindow(tk.Toplevel):
                 label(col, "● Şu an oynuyor", 8, color=self.GREEN, bg=self.PANEL).pack(anchor="w", pady=(3, 0))
             else:
                 pt = int(stat.get("playtime", 0) or 0)
-                txt = "Son oynama: " + fmt_ago(last) + (f"  ·  Toplam {fmt_duration(pt)}" if pt else "")
+                txt = "Son oynama: " + fmt_ago(last) + (f"  ·  Toplam {fmt_hours(pt)}" if pt else "")
                 label(col, txt, 8, color=self.SUB, bg=self.PANEL).pack(anchor="w", pady=(3, 0))
 
     def _tick(self) -> None:
@@ -5535,31 +5507,14 @@ class CommunityView(View):
             empty.pack(fill="x")
             label(empty, "Henüz oyun etkinliği yok.", 9,
                   color=MUTED, bg=PANEL).pack(anchor="w")
-        for last_ts, item, stat in recent[:5]:
-            row = tk.Frame(left, bg=PANEL2, padx=8, pady=6,
-                           highlightthickness=1, highlightbackground=LINE)
-            row.pack(fill="x", pady=(0, 5))
-            try:
-                # Yatay kapak görseli; boş görsel yerine uygulamanın oyun kapağı üreticisi.
-                photo = self.app.images.cover(item, 164, 68)
-                self._community_photos.append(photo)
-                tk.Label(row, image=photo, bg=PANEL2, bd=0).pack(
-                    side="left", padx=(0, 10))
-            except Exception:
-                pass
-            detail = tk.Frame(row, bg=PANEL2)
-            detail.pack(side="left", fill="both", expand=True, pady=2)
-            label(detail, item.name, 10, True, color=TEXT, bg=PANEL2).pack(anchor="w")
-            try:
-                last_text = datetime.fromtimestamp(last_ts).strftime("%d %b %Y")
-            except Exception:
-                last_text = "—"
-            label(detail,
-                  f"Toplam oynama: {fmt_duration(int(stat.get('playtime', 0) or 0))}   ·   Son oynama: {last_text}",
-                  8, color=MUTED, bg=PANEL2).pack(anchor="w", pady=(5, 0))
-            nshots = len(screenshot_items(user, item.id))
-            label(detail, f"▣  Ekran Görüntüleri  {nshots}", 8,
-                  color=ACCENT_H, bg=PANEL2).pack(anchor="w", pady=(4, 0))
+        from .recent_ui import recent_game_card
+        shown = recent[:5]
+        max_sec = max([int(st.get("playtime", 0) or 0) for _, _, st in shown] + [1])
+        for last_ts, item, stat in shown:
+            card = recent_game_card(left, self.app, item, stat, last_ts, max_sec=max_sec,
+                                    photos=self._community_photos,
+                                    shots_count=len(screenshot_items(user, item.id)))
+            card.pack(fill="x", pady=(0, 6))
 
         # Arkadaş paneli banner genişliğine göre hizalanır; dar ve boş görünmez.
         friend_keys = self.app.social.friends(key)
