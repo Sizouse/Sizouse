@@ -117,7 +117,7 @@ def uninstall() -> None:
 
 # --------------------------------------------------------------------------- arayüz
 class Wizard(tk.Tk):
-    """Premium Sizouse setup wizard — custom dark UI, clear steps and progress."""
+    """Sizouse setup wizard — custom dark UI, clear steps and progress."""
 
     W, H = 1080, 700
     SIDE = "#0b1425"
@@ -341,7 +341,7 @@ class Wizard(tk.Tk):
             x = w - 280 + i * 48
             art.create_line(x, 0, x-125, h, fill="#18365b", width=1)
 
-        # Premium top accent and subtle ambient highlight.
+        # Top accent and subtle ambient highlight.
         art.create_rectangle(0, 0, w, 4, fill="#38a6ff", outline="")
         art.create_oval(w-360, -175, w+150, 335, outline="#15385f", width=1)
         art.create_line(0, h-1, w, h-1, fill="#315b88", width=1)

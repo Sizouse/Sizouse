@@ -8,7 +8,7 @@ if defined _OLD_CODEPAGE (
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-set "VIRTUAL_ENV=C:\Users\sibel\Downloads\Sizouse_Premium_1.26.0_Animasyonlu_Guncelleme\Sizouse\.venv_build"
+set "VIRTUAL_ENV=C:\Users\sibel\Downloads\Sizouse_v1.27.0_Yeni_Guncelleme\Sizouse\.venv_build"
 
 if not defined PROMPT set PROMPT=$P$G
 

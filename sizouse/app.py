@@ -66,14 +66,13 @@ from . import imaging
 from .updater import check_latest_release, download_and_stage_update, launch_update_helper
 from PIL import Image, ImageTk
 from .views import (
-    AdminView, ChatView, FriendsView, SupportView, DownloadsView, HomeView, ItemDialog, LibraryView, ProfileDialog, ProfilePage, StoreView, CommunityView, PremiumView, View, pick_image,
+    AdminView, ChatView, FriendsView, SupportView, DownloadsView, HomeView, ItemDialog, LibraryView, ProfileDialog, ProfilePage, StoreView, CommunityView, View, pick_image,
 )
 
 NAV = [
     ("profile", "PROFİL"),
     ("friends", "ARKADAŞLAR"),
     ("store", "MAĞAZA"),
-    ("premium", "PREMIUM ✦"),
     ("community", "TOPLULUK"),
     ("support", "DESTEK"),
     ("admin", "YÖNETİM"),
@@ -106,7 +105,7 @@ DD_BG, DD_HOVER, DD_TEXT = "#202c40", "#2f4f7a", "#e5eef5"
 
 # =========================================================================== giriş ekranı
 class LoginView(tk.Frame):
-    """Premium split-screen sign-in experience; authentication logic remains unchanged."""
+    """Split-screen sign-in experience; authentication logic remains unchanged."""
     def __init__(self, app: "App"):
         super().__init__(app, bg=BG_DEEP)
         self.app = app
@@ -1340,7 +1339,7 @@ class App(tk.Tk):
             )
             return
 
-        # Premium glass/neon güncelleme penceresi
+        # Yeni nesil neon güncelleme penceresi
         popup = tk.Toplevel(self)
         popup.title("Sizouse Güncellemesi")
         popup.configure(bg="#050b1b")
@@ -1454,10 +1453,19 @@ class App(tk.Tk):
             try:
                 if not popup.winfo_exists():
                     return
-                animation_phase = (animation_phase + 1) % 24
-                # İndirme boyunca ilerleme ucunda hareketli neon parıltı
+                animation_phase = (animation_phase + 1) % 36
+                # İndirme çemberi ve ilerleme ucunda sürekli hareket eden neon parıltı
+                icon.delete("orbit")
+                icon.create_arc(5, 5, 53, 53, start=animation_phase * 10,
+                                extent=245, style="arc", outline="#55c8ff",
+                                width=3, tags="orbit")
+                icon.create_oval(24 + 17 * __import__("math").cos(animation_phase * 0.1745) - 3,
+                                 24 + 17 * __import__("math").sin(animation_phase * 0.1745) - 3,
+                                 24 + 17 * __import__("math").cos(animation_phase * 0.1745) + 3,
+                                 24 + 17 * __import__("math").sin(animation_phase * 0.1745) + 3,
+                                 fill="#a78bfa", outline="", tags="orbit")
                 draw_progress(current_percent, animation_phase)
-                popup.after(90, animate)
+                popup.after(65, animate)
             except tk.TclError:
                 return
 
@@ -1480,11 +1488,18 @@ class App(tk.Tk):
                 eta_text = "İndirme tamamlandı"
             elif smooth_speed > 0 and total > 0:
                 seconds_left = remaining / smooth_speed
-                if seconds_left < 60:
-                    eta_text = "Kalan süre: 1 dk'dan az"
+                if seconds_left < 10:
+                    eta_text = f"Tahmini kalan süre: {max(1, int(seconds_left + 0.5))} sn"
+                elif seconds_left < 60:
+                    eta_text = f"Tahmini kalan süre: {int(seconds_left + 0.5)} sn"
+                elif seconds_left < 3600:
+                    minutes = int(seconds_left // 60)
+                    seconds = int(seconds_left % 60)
+                    eta_text = f"Tahmini kalan süre: {minutes} dk {seconds} sn"
                 else:
-                    minutes = max(1, int((seconds_left + 59) // 60))
-                    eta_text = f"Tahmini kalan süre: {minutes} dk"
+                    hours = int(seconds_left // 3600)
+                    minutes = int((seconds_left % 3600) // 60)
+                    eta_text = f"Tahmini kalan süre: {hours} sa {minutes} dk"
             else:
                 eta_text = "Kalan süre hesaplanıyor…"
 
@@ -2325,8 +2340,6 @@ class App(tk.Tk):
             return FriendsView(self, c)
         if name == "support":
             return SupportView(self, c)
-        if name == "premium":
-            return PremiumView(self, c)
         return AdminView(self, c)
 
     def show(self, name: str, **kw) -> None:

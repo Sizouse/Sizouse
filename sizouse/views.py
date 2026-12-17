@@ -3462,21 +3462,6 @@ class ProfileDialog(Dialog):
         key = str(getattr(s, "key", "") or "").strip().casefold()
         return bool(s and s.role == "admin" and key in {"admin", "sizouse"})
 
-    def _has_premium_access(self):
-        s = self.app.sess.current
-        if not s:
-            return False
-        if self._is_founder():
-            return True
-        data = self.app.users.users.get(s.key, {})
-        if data.get("premium_active") is True:
-            return True
-        try:
-            import time
-            return float(data.get("premium_until", 0) or 0) > time.time()
-        except (TypeError, ValueError):
-            return False
-
     def _apply_profile_frame(self):
         canvas = getattr(self, "_profile_banner_canvas", None)
         if not canvas:
@@ -3501,7 +3486,6 @@ class ProfileDialog(Dialog):
         if not s or s.role == "guest":
             return msgbox(self.app, "Üyelik gerekli",
                           "Profil çerçevesi kullanmak için üye hesabıyla giriş yap.", "info")
-        premium = self._has_premium_access()
         menu = tk.Menu(self, **menu_style())
         options = [
             ("Klasik Mavi", "classic"),
@@ -3513,9 +3497,8 @@ class ProfileDialog(Dialog):
         ]
         current = self.app.users.users.get(s.key, {}).get("profile_frame_style", "classic")
         for title, key in options:
-            locked = key != "classic" and not premium
-            caption = title + ("  🔒 Premium" if locked else ("  ✓" if key == current else ""))
-            menu.add_command(label=caption, state=("disabled" if locked else "normal"),
+            caption = title + ("  ✓" if key == current else "")
+            menu.add_command(label=caption,
                              command=lambda value=key: self._set_profile_frame(value))
         try:
             menu.tk_popup(event.x_root if event else self.winfo_pointerx(),
@@ -3527,9 +3510,6 @@ class ProfileDialog(Dialog):
         s = self.app.sess.current
         if not s:
             return
-        if style != "classic" and not self._has_premium_access():
-            return msgbox(self.app, "Premium gerekli",
-                          "Özel profil çerçeveleri Premium üyeliğe özeldir.", "info")
         self.app.users.users[s.key]["profile_frame_style"] = style
         self.app.users.save()
         self._apply_profile_frame()
@@ -5745,161 +5725,3 @@ for _name in ("_hide_friend_hover", "_close_friend_hover_if_outside", "_schedule
     setattr(CommentList, _name, getattr(ProfilePage, _name))
     setattr(FriendsView, _name, getattr(ProfilePage, _name))
 del _name
-
-
-# =========================================================================== PREMIUM
-class PremiumView(View):
-    """Kurucu üyelik ve ücretli kullanıcı planları."""
-    BG0 = "#0a1220"
-    CARD0 = "#111f32"
-    BLUE = "#36a7ff"
-    GOLD = "#e6bd69"
-
-    def __init__(self, app: "App", master):
-        super().__init__(app, master)
-        self.configure(bg=self.BG0)
-        self._build()
-
-    def _card(self, parent, title, subtitle, accent=None):
-        accent = accent or self.BLUE
-        box = tk.Frame(parent, bg=self.CARD0, highlightthickness=1,
-                       highlightbackground="#263b55")
-        tk.Frame(box, bg=accent, height=3).pack(fill="x")
-        body = tk.Frame(box, bg=self.CARD0, padx=17, pady=15)
-        body.pack(fill="both", expand=True)
-        tk.Label(body, text=title, bg=self.CARD0, fg="#f4f8ff",
-                 font=(FONT, 12, "bold")).pack(anchor="w")
-        tk.Label(body, text=subtitle, bg=self.CARD0, fg="#9bb0ca",
-                 font=(FONT, 9), justify="left", wraplength=330).pack(anchor="w", pady=(7, 0))
-        return box, body
-
-    def _build(self):
-        founder = self._is_founder()
-        outer = tk.Frame(self, bg=self.BG0)
-        outer.pack(fill="both", expand=True, padx=28, pady=24)
-
-        head = tk.Frame(outer, bg=self.BG0)
-        head.pack(fill="x")
-        tk.Label(head, text="SIZOUSE MEMBERSHIP", bg=self.BG0, fg="#8bb8e8",
-                 font=(FONT, 9, "bold")).pack(anchor="w")
-        tk.Label(head, text="PREMIUM EXPERIENCE", bg=self.BG0, fg="#ffffff",
-                 font=(FONT, 25, "bold")).pack(anchor="w", pady=(4, 2))
-        tk.Label(head, text="Kurucu ayrıcalıkları ve üyeler için Premium planları.",
-                 bg=self.BG0, fg="#9bb0ca", font=(FONT, 10)).pack(anchor="w")
-
-        hero_bg = "#182d43" if founder else "#122a45"
-        hero = tk.Frame(outer, bg=hero_bg, highlightthickness=1,
-                        highlightbackground=self.GOLD if founder else "#27608d")
-        hero.pack(fill="x", pady=(20, 16))
-        hi = tk.Frame(hero, bg=hero_bg, padx=24, pady=21)
-        hi.pack(fill="x")
-        left = tk.Frame(hi, bg=hero_bg)
-        left.pack(side="left", fill="both", expand=True)
-        if founder:
-            tag, title, desc = ("✦  FOUNDER • KURUCU HESABI",
-                                "Kurucu üyeliğin aktif.",
-                                "Sizouse'un kurucu hesabı olarak Premium ayrıcalıkların açık.\nKurucu rozeti ve kurucu statüsü yalnızca bu hesaba tanımlıdır.")
-            status_title, status_desc = "FOUNDER AKTİF", "Ücretsiz • Süresiz kurucu erişimi"
-        else:
-            tag, title, desc = ("✦  SIZOUSE PREMIUM",
-                                "Premium'a yükselt.",
-                                "Aylık veya yıllık üyelik seçerek Premium özelliklere erişebilirsin.\nKurucu üyelik satışa açık değildir; yalnızca kurucu hesabına özeldir.")
-            status_title, status_desc = "ÜCRETSİZ PLAN", "Premium özellikler kilitli"
-        tk.Label(left, text=tag, bg=hero_bg, fg=self.GOLD,
-                 font=(FONT, 10, "bold")).pack(anchor="w")
-        tk.Label(left, text=title, bg=hero_bg, fg="#ffffff",
-                 font=(FONT, 22, "bold")).pack(anchor="w", pady=(8, 4))
-        tk.Label(left, text=desc, bg=hero_bg, fg="#b3c9e2",
-                 font=(FONT, 9), justify="left").pack(anchor="w")
-        status = tk.Frame(hi, bg="#0d2036", padx=17, pady=13,
-                          highlightthickness=1,
-                          highlightbackground=self.GOLD if founder else "#315577")
-        status.pack(side="right", padx=(18, 0))
-        tk.Label(status, text="HESAP DURUMU", bg="#0d2036", fg="#89a8c9",
-                 font=(FONT, 8, "bold")).pack()
-        tk.Label(status, text=status_title, bg="#0d2036",
-                 fg=self.GOLD if founder else "#ffffff",
-                 font=(FONT, 12, "bold")).pack(pady=(5, 0))
-        tk.Label(status, text=status_desc, bg="#0d2036", fg="#b5c8df",
-                 font=(FONT, 8)).pack(pady=(4, 0))
-
-        section = tk.Frame(outer, bg=self.BG0)
-        section.pack(fill="x", pady=(2, 8))
-        tk.Label(section, text="PREMIUM AYRICALIKLARI", bg=self.BG0,
-                 fg="#ffffff", font=(FONT, 12, "bold")).pack(anchor="w", pady=(0, 10))
-        grid = tk.Frame(section, bg=self.BG0)
-        grid.pack(fill="x")
-        items = [
-            ("✦", "Özel profil çerçeveleri", "Neon, Aurora, Royal, Carbon ve kurucuya özel altın çerçeveler."),
-            ("◈", "Gelişmiş profil vitrini", "Favori oyunlarını, rozetlerini ve başarılarını öne çıkar."),
-            ("◎", "Genişletilmiş sosyal alan", "Gelişmiş arkadaş ve topluluk deneyimi için özel alanlar."),
-            ("♫", "Özel bildirim deneyimi", "Bildirim görünümünü ve kişisel tercihlerini özelleştir."),
-            ("▣", "Genişletilmiş medya alanı", "Profil görselleri ve vitrin içerikleri için ek seçenekler."),
-            ("⚡", "Erken erişim", "Yeni Sizouse özelliklerine öncelikli erişim."),
-            ("🏅", "Özel Premium rozeti", "Profilinde Premium üyelik rozetini göster."),
-            ("🎨", "Profil renk paletleri", "Profil alanında farklı renk kombinasyonları kullan."),
-            ("🖼", "Geniş profil galerisi", "Daha fazla profil görseli ve vitrin içeriği alanı."),
-            ("🔔", "Gelişmiş durum seçenekleri", "Profil durumunu ve görünümünü daha ayrıntılı kişiselleştir."),
-            ("🎮", "Oyun vitrini", "Öne çıkarmak istediğin oyunları profilinde sergile."),
-            ("✧", "Özel kurucu ayrıcalıkları", "Kurucu hesabına özel Founder etiketi ve altın görünüm."),
-        ]
-        for i, (ico, title, desc) in enumerate(items):
-            card, body = self._card(grid, title, desc, self.GOLD if founder else self.BLUE)
-            card.grid(row=i // 4, column=i % 4, sticky="nsew", padx=5, pady=5)
-            tk.Label(body, text=ico, bg=self.CARD0,
-                     fg=self.GOLD if founder else self.BLUE,
-                     font=(FONT, 19, "bold")).pack(anchor="w", pady=(0, 7))
-            tk.Label(body, text="KURUCUN İÇİN AÇIK" if founder else "PREMIUM ÜYELİK GEREKLİ",
-                     bg=self.CARD0, fg=self.GOLD if founder else "#7893b3",
-                     font=(FONT, 8, "bold")).pack(anchor="w")
-        for col in range(4):
-            grid.grid_columnconfigure(col, weight=1, uniform="premium")
-
-        plans = tk.Frame(outer, bg=self.BG0)
-        plans.pack(fill="x", pady=(12, 0))
-        tk.Label(plans, text="ÜYELİK PLANLARI", bg=self.BG0,
-                 fg="#ffffff", font=(FONT, 12, "bold")).pack(anchor="w", pady=(0, 9))
-        row = tk.Frame(plans, bg=self.BG0)
-        row.pack(fill="x")
-
-        # Founder is not a purchasable plan. It is granted only to the configured founder account.
-        founder_card, founder_body = self._card(
-            row, "FOUNDER • KURUCU", "Satışa kapalı • Yalnızca Sizouse kurucusuna özel", self.GOLD)
-        founder_card.pack(side="left", fill="both", expand=True, padx=5)
-        tk.Label(founder_body, text="ÖZEL ERİŞİM", bg=self.CARD0, fg=self.GOLD,
-                 font=(FONT, 14, "bold")).pack(anchor="w", pady=(9, 4))
-        tk.Label(founder_body, text="Kurucu hesabında otomatik etkin." if founder
-                 else "Bu üyelik yalnızca kurucu hesabına tanımlıdır.",
-                 bg=self.CARD0, fg="#a9bdd5", font=(FONT, 8)).pack(anchor="w")
-
-        for title, subtitle, accent in (
-            ("PREMIUM AYLIK", "Ücretli üyelik • Aylık ödeme", self.BLUE),
-            ("PREMIUM YILLIK", "Ücretli üyelik • Yıllık ödeme", "#9c8cff"),
-        ):
-            card, body = self._card(row, title, subtitle, accent)
-            card.pack(side="left", fill="both", expand=True, padx=5)
-            tk.Label(body, text="SATIN ALMA", bg=self.CARD0, fg=accent,
-                     font=(FONT, 14, "bold")).pack(anchor="w", pady=(9, 4))
-            tk.Label(body, text="Ödeme altyapısı bağlanınca açılacak.",
-                     bg=self.CARD0, fg="#a9bdd5", font=(FONT, 8)).pack(anchor="w")
-            Btn(body, "ÖDEME ALTYAPISI BEKLENİYOR",
-                lambda: self._payment_notice(), kind="ghost",
-                size=8, padx=10, pady=7).pack(anchor="w", pady=(10, 0))
-
-        footer = tk.Frame(outer, bg=self.BG0)
-        footer.pack(fill="x", pady=(15, 0))
-        note = ("Kurucu erişimi yönetici rolü ve kurucu hesap adıyla kontrol edilir. "
-                "Diğer kullanıcılar ücretli aylık/yıllık planlara tabidir. "
-                "Gerçek tahsilat için ödeme sağlayıcısı ve sunucu taraflı lisans doğrulaması gerekir.")
-        tk.Label(footer, text=note, bg=self.BG0, fg="#829ab7",
-                 font=(FONT, 8), wraplength=950, justify="left").pack(anchor="w")
-
-    def _payment_notice(self):
-        msgbox(self, "Ödeme sistemi",
-               "Aylık ve yıllık üyelikler ücretli olacak şekilde ayrıldı. "
-               "Gerçek ödeme almak için bir ödeme sağlayıcısı hesabı ve güvenli lisans sunucusu bağlanmalıdır. "
-               "Bu bağlantı yapılmadan kart bilgisi alınmaz ve üyelik satışı başlatılmaz.",
-               "info")
-
-    def refresh(self):
-        pass
