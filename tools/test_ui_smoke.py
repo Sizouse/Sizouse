@@ -212,6 +212,15 @@ for _k in ("activity", "friends", "content", "badges", "inventory", "retro", "gr
 check(True, "bölümler tekrar açılınca yeniden çizilir")
 _pd3._show_section("yok"); check(_pd3._section_key == "profile", "bilinmeyen bölüm Profil'e döner")
 app.show("profile"); _pg = app.views["profile"]; _pg._show_section("badges"); _pg._show_section("retro"); check(_pg._section_key == "retro", "menüdeki PROFİL sayfasında da çalışıyor")
+print("Profil sayfası: küçük arka plan düğmesi, çerçeve sistemi yok")
+check(hasattr(_pg, "profile_bg_button"), "arka plan düğmesi afişin köşesinde")
+check(not any(hasattr(_pg, n) for n in ("_open_profile_frame_menu", "_set_profile_frame", "_apply_profile_frame")), "profil çerçevesi yöntemleri kaldırıldı")
+from PIL import Image as _PIL
+_bg = Path(tempfile.mkdtemp()) / "bg.png"; _PIL.new("RGB", (800, 300), (20, 60, 120)).save(_bg)
+fd.askopenfilename = lambda *a, **k: str(_bg)
+_pg._pick_profile_background()
+check(str(app.users.users[app.sess.current.key].get("profile_background", "")).endswith(".png"), "küçük düğme hâlâ arka planı kaydediyor")
+fd.askopenfilename = lambda *a, **k: ""
 _me2 = app.sess.current.key
 _n0 = len(app.social.pending_requests(_me2))
 app.users.users.setdefault("zed", {"name": "Zed", "role": "user", "salt": "0", "hash": "0"})

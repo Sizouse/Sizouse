@@ -1,0 +1,8 @@
+SIZOUSE 1.21.1 — KÜTÜPHANE GÖRÜNÜMÜ
+
+- Oyun kütüphanesindeki kapak simgeleri 34 px yerine 26 px olarak küçültüldü.
+- Liste satırlarının üst/alt boşlukları azaltıldı; daha fazla oyun aynı alana sığar.
+- Oyun adı ve kategori metinleri daha kompakt hale getirildi.
+- Sol kütüphane paneli 320 px'den 300 px'ye daraltıldı.
+- Arama Türkçe I/İ/ı karakterlerini doğru eşleyecek şekilde iyileştirildi.
+- Arama sonucu seçili oyunun dışında kalıyorsa ilk eşleşen oyun otomatik seçilir.

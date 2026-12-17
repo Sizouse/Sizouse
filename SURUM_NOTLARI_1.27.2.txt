@@ -1,0 +1,6 @@
+Profil sayfası sadeleştirildi.
+
+- "Profil arka planını değiştir" düğmesi küçültüldü ve profil afişinin sağ alt köşesine taşındı (artık ayrı bir satır kaplamıyor).
+- Profil çerçevesi sistemi tamamen kaldırıldı: çerçeve seçme menüsü, avatar çevresindeki halka ve kayıtlı çerçeve seçimleri silindi.
+  Üst çubuktaki durum rengi ve profil sayfasındaki durum yazısı (Çevrimiçi / Dışarıda / ...) değişmedi.
+- Profil arka planı özelliği aynen çalışıyor; mevcut arka planlar korunur.

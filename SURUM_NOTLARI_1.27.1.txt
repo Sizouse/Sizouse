@@ -1,0 +1,7 @@
+Otomatik güncelleme düzeltildi: güncelleme artık yarıda kalmıyor, yeni sürüm görünür pencerede açılıyor.
+
+- Kurulum yardımcısı, PyInstaller tek-dosya EXE'sinin kilidi açılana kadar yeniden dener (önceden "EXE taşınamadı" ile yarıda kalabiliyordu).
+- Yeni sürüm artık gizli değil, normal pencerede ve yükseltmesiz (normal kullanıcı olarak) başlatılıyor; kullanıcı verileri doğru profilde kalıyor.
+- Yeni EXE taşınmak yerine kopyalanıyor: diğer Windows kullanıcıları da çalıştırabilir.
+- Türkçe karakterli kullanıcı klasörleri (ör. Şükrü) için betik UTF-16 yazılıyor.
+- Güncelleme sorunları %TEMP%\SizouseUpdate.log dosyasına yazılıyor; hata mesajlarındaki bozuk satır sonu düzeltildi.

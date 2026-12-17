@@ -18,7 +18,7 @@ def pump(n=10):
     for _ in range(n): app.update(); time.sleep(0.02)
 app.geometry("1250x800+0+0"); pump(10)
 
-check([k for k, _ in A.NAV] == ["profile", "friends", "store", "support", "admin"], "üst menüde Ana Sayfa ve Oyunlar yok")
+check([k for k, _ in A.NAV] == ["profile", "friends", "store", "community", "support", "admin"], "üst menüde Ana Sayfa ve Oyunlar yok")
 check("home" not in app.nav and "games" not in app.nav, "nav çubuğunda home/games sekmesi yok")
 check([t for _, t in A.STORE_DROPDOWN] == ["Ana Sayfa", "Oyunlar", "Mağaza"], "MAĞAZA alt menüsü: Ana Sayfa, Oyunlar, Mağaza")
 
