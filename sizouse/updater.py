@@ -157,7 +157,18 @@ try {
 '''
     helper = Path(tempfile.gettempdir()) / f"sizouse-update-{os.getpid()}.ps1"
     helper.write_text(script, encoding="utf-8-sig")
-    args = f'-NoProfile -ExecutionPolicy Bypass -File "{helper}" -Source "{staged}" -Target "{current_exe}" -ParentPid {os.getpid()}'
-    subprocess.Popen(["powershell.exe", "-NoProfile", "-Command",
-        f'Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList \'{args}\''],
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    # Start the elevated helper without showing a persistent blue PowerShell console.
+    # Windows still displays its normal UAC approval prompt for the runas request.
+    import ctypes
+    import subprocess
+
+    parameters = subprocess.list2cmdline([
+        "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
+        "-File", str(helper), "-Source", str(staged), "-Target", str(current_exe),
+        "-ParentPid", str(os.getpid()),
+    ])
+    result = ctypes.windll.shell32.ShellExecuteW(
+        None, "runas", "powershell.exe", parameters, None, 0  # SW_HIDE
+    )
+    if result <= 32:
+        raise RuntimeError(f"Güncelleme yardımcısı başlatılamadı (Windows kodu: {result}).")
