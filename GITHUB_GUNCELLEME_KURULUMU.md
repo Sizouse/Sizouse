@@ -18,3 +18,24 @@ Bu proje güncellemeleri `https://github.com/sizouse/Sizouse` adresindeki **GitH
 Program açıldığında GitHub'daki en son kararlı sürümü kontrol eder. Yeni sürüm varsa kullanıcıya bildirim gösterir. Kullanıcı onaylarsa EXE indirilir; GitHub'ın SHA-256 özeti mevcutsa kontrol edilir. Ardından Windows UAC izni istenir, program kapatılır, yeni EXE yerleştirilir ve tekrar başlatılır.
 
 **Önemli:** Otomatik güncelleme için Release varlığı tam olarak `Sizouse.exe` adını taşımalıdır. `SizouseKurulum.exe` kurulum dosyasıdır; uygulama güncelleme dosyası değildir. Repository Public olmalıdır; bu sürümde özel repository kimlik doğrulaması yoktur.
+
+
+## Güncelleme bildirimi (v1.20.5)
+- Program açıldıktan sonra GitHub Releases kontrol edilir.
+- Uygulama açık kalırsa altı saatte bir yeniden kontrol edilir.
+- Yeni sürüm bulunduğunda uygulama içinde sağ alt köşede bildirim penceresi açılır.
+- Kullanıcı `Şimdi güncelle` veya `Daha sonra` seçeneklerinden birini seçebilir.
+- `Şimdi güncelle`, `Sizouse.exe` varlığını indirir ve GitHub SHA-256 özeti varsa doğrular.
+- Güncelleme penceresi her uygulama oturumunda aynı sürüm için bir kez gösterilir.
+
+
+## Yönetim Paneli üzerinden kurucuya özel Release yayınlama
+
+- Güncelleme Merkezi sekmesi yalnızca yerel `sizouse` adlı yönetici hesabında görünür.
+- Yayınlama sırasında GitHub CLI (`gh`) hesabı ayrıca doğrulanır; oturum açmış GitHub hesabı `sizouse` değilse işlem reddedilir.
+- GitHub CLI kurun: https://cli.github.com/
+- Kurucu bilgisayarında `gh auth login` komutuyla `sizouse` GitHub hesabında oturum açın.
+- Uygulamada Yönetim > Güncelleme Merkezi bölümünden sürüm etiketi, başlık, sürüm notları ve `dist\Sizouse.exe` dosyasını seçin. İsteğe bağlı olarak `SizouseKurulum.exe` de eklenebilir.
+- Yayınla düğmesi GitHub Release oluşturur. İstemciler yeni sürümü kontrol edip kullanıcı onayıyla indirir ve kurar.
+
+Not: Masaüstü uygulamasındaki yerel rol tek başına merkezi kimlik doğrulama değildir. Gerçek yayınlama yetkisi GitHub CLI hesabının `sizouse` olarak doğrulanmasıyla sınırlandırılır. GitHub hesabında iki aşamalı doğrulamayı etkin tutun.
