@@ -1,0 +1,766 @@
+SIZOUSE - Oyun ve Uygulama Başlatıcı (Internet Cafe)
+====================================================
+
+NASIL EXE VE KURULUM DOSYASI OLUŞTURULUR (Windows 10/11)
+--------------------------------------------------------
+1. Python 3.10 veya üzerini kurun: https://www.python.org/downloads/
+   (Kurulumda "Add python.exe to PATH" kutusunu işaretleyin.)
+2. Bu klasörde  Derle.bat  dosyasına çift tıklayın. Birkaç dakika sürer, internet gerekir.
+3. Bittiğinde "dist" klasöründe TEK dosya oluşur:
+     SizouseKurulum.exe   -> Her şey bu tek dosyanın içinde (program, ikon, logolar).
+                             Program Files'a kurar, kısayol ve "Uygulamalar ve özellikler"
+                             kaydı oluşturur, Kaldir.exe ekler.
+4. Diğer bilgisayarlara yalnızca SizouseKurulum.exe'yi kopyalayıp çalıştırmanız yeterli.
+
+Derlemeden denemek için:  Calistir.bat
+
+İLK AÇILIŞ
+----------
+- Kafe adı ve yönetici şifresi belirlenir (kullanıcı adı: admin).
+- Ayarlar, kütüphane ve kullanıcılar şurada saklanır:  %APPDATA%\Sizouse
+
+ÖZELLİKLER
+----------
+- Steam benzeri koyu mavi arayüz, S logosu her yerde (giriş, üst menü, ana sayfa, simge).
+- OYUNLAR ve UYGULAMALAR ayrı kütüphaneler: arama, favoriler, büyük OYNA/BAŞLAT düğmesi.
+- Ekle: .exe seç + kapak resmi seç, ya da İçe Aktar:
+    * Steam kütüphanesi (kurulu oyunlar, kapak resimleri otomatik indirilir)
+    * Başlat Menüsü (kurulu uygulamalar; simgeler otomatik çıkarılır)
+- Görseller: Steam oyunlarının kapak/afiş resimleri, uygulamaların simgeleri ve mağaza logoları
+  internetten otomatik alınır (program açıldıktan birkaç saniye sonra, arka planda). Bulunamayan
+  için detay sayfasındaki "Kapak Bul" düğmesini ya da Düzenle > Kapak resmi'ni kullanın.
+- OYNA / BAŞLAT'a basınca program her şeyi kendisi halleder:
+    1) Oyunu/uygulamayı bilgisayarda bulur (bilinen kurulum yerleri, Steam kütüphanesi, Başlat Menüsü)
+       ve hemen başlatır; bulduğu yolu kaydeder.
+    2) Steam oyunuysa Steam üzerinden başlatır (kurulu değilse Steam kurulum penceresini açar;
+       Steam yoksa önce Steam'i indirip kurar).
+    3) Kurulu değilse tek onayla indirir, kurulumu çalıştırır, bitince kendisi başlatır.
+       Destekleyen programlar (Steam, Chrome, Firefox, Spotify, VS Code, Epic...) sessiz kurulur;
+       Yönetim > Ayarlar'dan kapatılabilir. Bazı kurulumlar yönetici onayı (UAC) isteyebilir.
+    4) Resmi sayfadan indirilen oyunlar (Valorant, League of Legends, Genshin Impact...) için sayfayı
+       açar; kurulumu sen bitirince program tanır ve başlatır.
+- Başlatma Dosyası Oluştur: seçili oyun/uygulama için .exe başlatıcı, .lnk kısayol veya .bat.
+- MAĞAZA: oyun platformları ve uygulamalar için indirme / Steam'den kurma / resmi sayfa.
+  "Özel Link ile İndir" ile her doğrudan linki indirebilirsiniz (ilerleme, hız, iptal).
+- Internet cafe: üye hesapları + bakiye, saatlik ücret, misafir girişi (çıkışta ödenecek tutar),
+  bakiye bitince otomatik kilit, kalan süre uyarısı, yönetici paneli (kullanıcılar, bakiye
+  yükleme, ayarlar, ciro raporları), kiosk (tam ekran) modu, Windows ile başlat.
+
+YENİ (v1.1)
+-----------
+- KÜTÜPHANE: "+ EKLE" düğmesi artık TÜMÜ / FAVORİLER'in yanında (yeşil). Alttaki geniş
+  "OYUN EKLE" düğmesi kaldırıldı. İlk açılışta 25 popüler oyun (CS2, Valorant, Fortnite, GTA V,
+  Rust, Minecraft, LoL, Dota 2, Apex, R6 Siege...) kütüphaneye hazır eklenir; sildiğin geri gelmez.
+  Steam oyunları OYNA'ya basınca Steam üzerinden açılır, yoksa kurulum önerilir.
+- GİRİŞ MENÜSÜ: Falcon logosunun yanında "DISCORD SUNUCUMUZ" düğmesi. Üst menüde de DISCORD sekmesi var.
+  Bağlantı: https://discord.gg/UPj6PFe  (Yönetim > Ayarlar > Discord sunucu linki'nden değişir)
+- PROFİL RESMİ:
+    * Giriş menüsünde: kullanıcı adı + şifreni yaz, "PROFİL RESMİMİ DEĞİŞTİR"e bas, resmi seç.
+      (Kullanıcı adını yazınca resmin yukarıda görünür.)
+    * Program içinde: sağ üstteki yuvarlak resme tıkla > RESİM SEÇ / KALDIR.
+    * Resim kare kırpılır; sohbette ve çevrimiçi listesinde görünür. Misafirlerde resim yoktur.
+- YÖNETİM: yalnızca "admin" (yönetici) hesabında görünür. Arkadaş hesapları "Üye" olarak
+  açılır; Yeni Kullanıcı penceresinden artık yönetici hesabı oluşturulamaz.
+- CANLI SOHBET (SOHBET sekmesi): mesajlar yaklaşık 1,5 sn'de gelir; çevrimiçi kişiler ve
+  okunmamış mesaj sayısı görünür. İki çalışma biçimi vardır:
+    1) YEREL (varsayılan): yalnızca o bilgisayardaki hesaplar arasında.
+    2) SUNUCU: farklı bilgisayarlar arasında canlı.
+       - Sohbet sunucusu olacak PC'de: Yönetim > Ayarlar > "Bu bilgisayar sohbet sunucusu olsun"nu
+         işaretle > KAYDET. (Ya da 7/24 açık bir PC'de SohbetSunucu.bat çalıştır.)
+       - Diğer PC'lerde: "Sohbet sunucu adresi"ne sunucunun IP'sini yaz, örn. http://192.168.1.20:8765
+         ve "SOHBETİ TEST ET"e bas. "Sohbet anahtarı" her yerde aynı olmalı (varsayılan: falcon).
+       - Aynı kafe ağı (LAN) için port açmak gerekmez; Windows güvenlik duvarı sorarsa "izin ver" de.
+         İnternet üzerinden bağlanmak için sunucu PC'de router'dan 8765 portunu yönlendirmen
+         ya da bir VPN / tünel servisi kullanman gerekir.
+- NOT: Hesaplar hâlâ her bilgisayarda ayrı tutulur. Başka bir PC'de giriş yapacak arkadaşa o PC'de
+  da hesap açılmalı (ya da MİSAFİR girişi kullanılır; sohbette "Misafir-1234" olarak görünür).
+
+ARKADAŞLAR İÇİN ÜYELİK
+---------------------
+- Yönetim > Kullanıcılar > "+ YENİ KULLANICI" ile her arkadaşa kullanıcı adı ve şifre verin.
+  "Ücretsiz üye" kutusu işaretliyse bakiye/ücret yoktur (varsayılan). Kutuyu kaldırırsanız saatlik ücret işler.
+- YÖNETİM sekmesi yalnızca Yönetici hesabında görünür; üyeler ve misafirler göremez ve açamaz.
+- Yönetim > Kullanıcılar: kimin ne zaman girdiği, kaç kez girdiği, toplam süresi ve şu an çevrimiçi olan görünür.
+  Yönetim > Raporlar: her oturumun süresi ve o oturumda hangi oyunların açıldığı görünür.
+- Hesaplar bilgisayar başına tutulur (sohbet ise sunucu ayarlıysa bilgisayarlar arası çalışır).
+
+BİLİNMESİ GEREKENLER
+--------------------
+- Bu sürüm TEK BİLGİSAYARLIDIR: hesaplar/bakiye o PC'de saklanır. Birden çok PC'yi tek
+  kasadan yönetmek için ayrıca sunucu/istemci yapısı gerekir.
+- Başlatma dosyaları (.exe/.lnk/.bat) doğrudan oyunu açar; giriş ekranını atlar.
+- Kiosk modu pencereyi tam ekran yapar ve kapatmak için yönetici şifresi ister; Windows
+  tuşu / Ctrl+Alt+Del gibi sistem kısayollarını ENGELLEMEZ.
+- Mağazadaki indirme bağlantıları üreticilerin sitelerine aittir ve zamanla değişebilir.
+  Çalışmayan bir link için mağaza kartındaki "SİTEYİ AÇ" ya da "Özel Link" kullanın.
+  Kendi girdilerinizi eklemek için  %APPDATA%\Sizouse\catalog_user.json  dosyası
+  (sizouse\catalog.json ile aynı biçim) kullanılabilir.
+
+DOSYALAR
+--------
+Sizouse.py            Giriş noktası
+SohbetSunucu.py/.bat  Sohbet sunucusunu programdan bağımsız çalıştırır
+sizouse\              Program kodu (core, ui, views, app, chat, chat_server) + assets (logo, ikon) + catalog.json
+installer\installer.py  Kurulum sihirbazı
+tools\                Testler (python tools\test_core.py)
+
+
+YENİ (v1.2) - SOSYAL ALAN
+-------------------------
+- Discord menüsü ve giriş ekranındaki Discord bağlantısı kaldırıldı.
+- Eski genel sohbet sekmesi ana menüden kaldırıldı.
+- ARKADAŞLAR: kullanıcı ara, arkadaş ekle, arkadaş listesi, profil kartı, profil yorumları ve özel mesaj paneli.
+- Profil durumu S logosunun yanında: Çevrimiçi (yeşil), Dışarda (turuncu), Gizli (gri). Tıklayarak değiştirilebilir.
+- DESTEK: öneri, şikâyet ve hata bildirimi gönderme. Yönetim > Destek Talepleri bölümünde görüntülenir.
+- Sosyal veriler %APPDATA%\Sizouse\social.json dosyasında saklanır.
+
+ÖNEMLİ SINIRLAMA
+----------------
+Bu sürümde arkadaşlık, yorum, özel mesaj ve destek kayıtları aynı Windows bilgisayarındaki
+Sizouse kullanıcıları arasında yerel olarak saklanır. Özel mesaj paneli yeni mesajları düzenli
+aralıklarla yeniler; farklı internet kafe bilgisayarları arasında gerçek zamanlı sosyal ağ
+olarak çalışması için merkezi hesap/veri sunucusu ve kimlik doğrulama altyapısı gerekir.
+Profilde görünen oyun geçmişi, bu bilgisayarın Sizouse oyun kütüphanesindeki kayıtlarından
+hesaplanır; uzaktaki bir arkadaşın Steam hesabından otomatik veri çekmez.
+
+
+YENİ (v1.3) - DESTEK MERKEZİ
+----------------------------
+- Üst menüde DESTEK sekmesi artık açılır; destek ekranının oluşturulmasını engelleyen
+  pencere başlığı çağrısı düzeltildi.
+- Destek türleri: Öneri, Şikâyet, Hata bildirimi, Hesap/Giriş, Oyun/Uygulama,
+  Ödeme/Bakiye ve Diğer.
+- Konu başlığı, açıklama ve Düşük/Normal/Yüksek/Acil öncelik seçimi.
+- Üyeler kendi destek taleplerini ve yönetici yanıtlarını Destek ekranından takip eder.
+- Yönetim > Destek Talepleri bölümünde talepler listelenir; yönetici talep ayrıntısını
+  açabilir, durumunu Yeni/İnceleniyor/Yanıtlandı/Çözüldü/Kapatıldı olarak değiştirebilir
+  ve kullanıcıya yanıt yazabilir.
+- Destek kayıtları bu bilgisayardaki %APPDATA%\\Sizouse sosyal veri dosyasında tutulur.
+  Farklı bilgisayarlardan ortak destek kuyruğu için merkezi sunucu entegrasyonu gerekir.
+
+
+YENİ (v1.4) - PROFİL VE ARKADAŞ MERKEZİ
+--------------------------------------
+- Üst menüden İNDİRMELER ve ARKADAŞLAR sekmeleri kaldırıldı.
+- Sağ üstteki profil fotoğrafına tıklayınca açılan Profilim penceresine
+  PROFİLİM ve ARKADAŞLAR sekmeleri eklendi.
+- Profilim sekmesinde fotoğraf değiştirme ve profile yapılan yorumları görme,
+  profil sahibinin kendi profilinde yorum bırakma alanı bulunur.
+- Arkadaşlar sekmesinde kullanıcı arama, arkadaş ekleme, arkadaş listesi,
+  arkadaş profiline gitme, çevrimiçi durumu ve oynadığı oyunları görme,
+  profil yorumu yazma ve arkadaşla özel mesajlaşma bulunur.
+- Bu sürümde sosyal veriler yerel dosyada saklanır; farklı bilgisayarlar arasında
+  ortak arkadaş/mesaj/yorum için merkezi sunucu entegrasyonu gereklidir.
+
+
+YENİ (v1.5) - STEAM TARZI PROFİL SAYFASI
+---------------------------------------
+- Üst menüde ARKADAŞLAR ve İNDİRMELER yoktur.
+- Profil penceresinde yalnızca PROFİL, ARKADAŞLAR ve GRUPLAR sekmeleri bulunur.
+- Profil sekmesinde çevrimiçi/dışarda/gizli durum ayarı ve son oynanan oyunlar,
+  oyun kapakları, toplam oynama süresi ve son oynama tarihi gösterilir.
+- Profil sahibi kendi yorum kutusunu kullanmaz; diğer kullanıcılar arkadaş profilinden
+  yorum bırakabilir, profil sahibi gelen yorumları görür.
+- Arkadaş sekmesinde arama, ekleme, liste, profile gitme, özel mesajlaşma ve yorum.
+- Gruplar sekmesinde grup oluşturma ve mevcut gruba katılma.
+- Rozetler, içerikler, envanter, aktivite ve retrospektif bölümleri eklenmemiştir.
+
+
+YENİ (v1.6) - S LOGO HOVER MENÜSÜ VE STEAM TARZI PROFİL
+-----------------------------------------------------
+- S logosunun üzerine gelince Profil / Arkadaşlar / Gruplar açılır menüsü görünür.
+  Menüde ilgili satıra tıklayınca profil penceresi seçilen sekmede açılır.
+- Profil sayfası genişletildi; Steam benzeri yatay profil başlığı, avatar, kullanıcı adı
+  ve seviye alanı eklendi.
+- Profil sekmesinde son oynanan oyunlar kapak görselleri, oynama süresi ve son oynama
+  tarihiyle listelenir; profil yorumları görünür.
+- Arkadaşlar sekmesinde arama, arkadaş ekleme, arkadaş listesi, profile gitme,
+  profil yorumu ve özel mesajlaşma bulunur.
+- Gruplar sekmesinde grup oluşturma ve katılma bulunur.
+
+
+YENİ (v1.7) - TIKLANABİLİR SOSYAL MENÜ VE AYRI TOPLULUK SAYFASI
+----------------------------------------------------------------
+- S logosu açılır menüsü standart tıklanabilir butonlarla yeniden yapıldı.
+- Menü, imleç menü öğeleri arasında hareket ederken kapanmaz; seçime kadar görünür.
+- Profil / Arkadaşlar / Gruplar seçimleri ayrı ve büyük bir Topluluk ve Profil
+  penceresi açar; ilgili sekme doğrudan seçilir.
+- Pencere yeniden boyutlandırılabilir, minimum 900x650.
+
+
+DÜZELTME (v1.7.1) - AÇILIŞ HATASI
+--------------------------------
+- Windows açılışında görülen TclError: bad button number 'Leave' hatası düzeltildi.
+- Hatalı <Button-Leave> olay adı geçerli Tkinter <Leave> olayıyla değiştirildi.
+- S logo menüsünün fare menüden ayrıldığında kapanma olayı geçerli Tkinter
+  Enter/Leave olaylarıyla çalışır.
+
+
+YENİ (v1.8) - KAYIT, E-POSTA VE DISCORD
+--------------------------------------
+- Giriş ekranındaki Misafir olarak devam et düğmesi kaldırıldı.
+- KAYIT OL ekranı: kullanıcı adı, e-posta, şifre ve şifre tekrar alanları.
+- Kayıtlar e-posta adresiyle birlikte yerel users.json dosyasına kaydedilir.
+- Yeni topluluk üyeleri ücretsiz üyelik olarak oluşturulur.
+- ŞİFREMİ UNUTTUM ekranı: kullanıcı adı + kayıtlı e-posta eşleşmesi ve yeni şifre.
+- Discord/Falcon görsel alanı ve açıklama metinleri kaldırıldı.
+- Discord sunucusuna katıl düğmesi eklendi: https://discord.gg/UPj6PFe
+- ÖNEMLİ: Bu sürüm e-posta doğrulama kodu göndermez. Şifre sıfırlama, cihazdaki
+  kayıtlı e-posta ile eşleşmeye dayanır; ortak kullanılan internet kafe bilgisayarlarında
+  güçlü hesap güvenliği için ileride e-posta doğrulama servisi eklenmelidir.
+
+
+YENİ (v1.9) - STEAM TARZI ARKADAŞLAR VE SOHBET PENCERESİ
+------------------------------------------------------
+- SIZOUSE logosunun hover açılır menüsü kaldırıldı.
+- Alt sağ durum çubuğuna "ARKADAŞLAR VE SOHBET" düğmesi eklendi.
+- Düğme bağımsız, yeniden boyutlandırılabilir arkadaş penceresini açar.
+- Pencerede ARKADAŞLAR ve SOHBET sekmeleri, kullanıcı arama ve arkadaş ekleme bulunur.
+- Arkadaş satırına tıklayınca birebir sohbet sekmesi açılır.
+- Mesaj gönderme ve yeni mesajları periyodik yenileme bulunur.
+- Üst sağdaki kullanıcı avatarına tıklayınca profil penceresi açılır; RESİM SEÇ
+  düğmesiyle yönetici ve diğer kullanıcılar profil fotoğrafını değiştirebilir.
+
+
+DÜZELTME (v1.9.1) - E-POSTA KAYIT HATASI
+---------------------------------------
+- E-posta kontrolündeki regex kaçışları düzeltildi.
+- Boşluk karakteri ve nokta artık doğru kontrol edilir.
+- Örnek: adigeeahmet@gmail.com geçerli biçim olarak kabul edilir.
+
+
+YENİ (v1.9.2) - ARKADAŞLIK İSTEĞİ ONAYI
+-------------------------------------
+- Arkadaş ekleme artık doğrudan arkadaş listesine eklemez; istek gönderir.
+- Alıcı, Arkadaşlar sayfasında gelen istekleri görür.
+- KABUL ET seçeneği iki kullanıcıyı karşılıklı arkadaş yapar.
+- YOK SAY seçeneği gelen isteği reddeder.
+- İstek gönderilince gönderen tarafa bilgilendirme gösterilir.
+
+
+YENİ (v1.9.3) - ARKADAŞ YÖNETİMİ VE MESAJ BİLDİRİMİ
+-------------------------------------------------
+- Arkadaş listesinde bir kullanıcıya sağ tıklayınca bağlam menüsü açılır.
+- "Arkadaşlıktan çıkar" iki tarafın arkadaş listesinden bağlantıyı kaldırır.
+- "Engelle" kullanıcıyı arkadaşlıktan çıkarır, bekleyen istekleri temizler ve
+  iki taraf arasındaki yeni mesaj/arkadaşlık isteğini engeller.
+- Mesaj bildirimleri yaklaşık 1,2 saniyede bir kontrol edilir.
+- Yeni gelen mesajda Windows sistem mesaj sesi (diğer platformlarda Tk zil sesi) çalar.
+- İlk açılışta eski mesajlar için bildirim sesi çalmaz.
+
+
+DÜZELTME (v1.9.4) - SOHBET MESAJ GÖRÜNÜMÜ
+---------------------------------------
+- Mesajlar artık literal \\n karakterleri yerine gerçek satır sonlarıyla gösterilir.
+- Her mesajın yanında gönderen kullanıcının profil fotoğrafı görüntülenir.
+- Gönderen adı ve saat ayrı başlık satırında, yalnızca mesaj metni alt satırda görünür.
+- Tk sohbet alanında profil görsellerinin kalması için görsel referansları saklanır.
+
+
+DÜZELTME (v1.9.5) - ENTER İLE MESAJ GÖNDERME
+------------------------------------------
+- Sohbet yazı alanında Enter tuşu mesajı gönderir.
+- Gönderim başarılı olunca giriş alanı temizlenir ve odak tekrar yazı alanına döner.
+- Eski mesaj kayıtlarındaki literal \\n / \\r\\n metinleri gerçek satır sonuna çevrilir.
+- Mesaj içeriğinde gereksiz boş satırlar oluşturulmaz.
+
+
+DÜZELTME (v1.9.6) - MESAJ GÖRÜNÜMÜ VE SOHBET TEMİZLEME
+-----------------------------------------------------
+- Eski kayıtlardaki görünür \\n / \\r\\n karakterleri gerçek satır sonuna çevrilir.
+- Her mesaj dikey olarak gösterilir: avatar/başlık üstte, mesaj metni alt satırda.
+- Sohbet ekranına MESAJLARI TEMİZLE düğmesi eklendi.
+- Temizleme onay ister ve seçili kişiyle olan sohbet geçmişini siler.
+
+
+YENİ (v1.9.7) - STEAM TARZI ARKADAŞLAR VE AYRI SOHBET
+---------------------------------------------------
+- Gelen arkadaşlık istekleri ana arkadaş listesi bölümünden kaldırıldı.
+- Sağ üstteki kişi+ düğmesi gelen istekleri ayrı pencerede açar ve bekleyen
+  istek sayısını gösterir.
+- Yeni arkadaşlık isteğinde pencere içinde mavi bildirim bandı ve Windows
+  sistem bildirim sesi gösterilir.
+- Arkadaş arama alanı başlangıçta gizlidir; üst sağdaki büyüteç düğmesine
+  basınca arama alanı açılır, tekrar basınca kapanır.
+- Arkadaş listesinde bir kullanıcıya tıklayınca ayrı Steam tarzı sohbet
+  penceresi açılır.
+- Sohbet penceresinde emoji seçici, Enter ile gönderme ve canlı mesaj yenileme
+  bulunur.
+- Sohbet penceresi arkadaş listesinden bağımsız açılır ve ayrı kapatılır.
+
+
+YENİ (v1.9.8) - PROFİL, DURUM VE SOHBET GÖRÜNÜMÜ
+------------------------------------------------
+- Ana üst çubuktaki Çevrimiçi etiketi kaldırıldı.
+- Çevrimiçi / Dışarda / Gizli durumu arkadaş penceresinin sağ üstüne taşındı.
+- Arkadaş penceresindeki profil resmine tıklayarak yeni profil fotoğrafı seçilebilir.
+- Arkadaş ve sohbet pencere başlıklarında ürün adı kaldırıldı; sohbet başlığı arkadaşın görünen adıyla gösterilir.
+- Sohbet görünümü daha geniş boşluklar ve koyu Steam benzeri panelle yenilendi.
+- Emoji seçicide geniş Unicode emoji koleksiyonu ve Windows Segoe UI Emoji yazı tipi kullanılır.
+
+
+YENİ (v1.9.9) - SOHBET GİRİŞ ALANI VE EMOJİ DÜZELTMESİ
+-----------------------------------------------------
+- Mesaj yazma alanı, emoji düğmesi ve GÖNDER düğmesi pencerenin alt satırına sabitlendi.
+- Sohbet geçmişi yalnızca orta alanı kullanır; pencere yeniden boyutlandırıldığında yazma alanı kaybolmaz.
+- Enter ile gönderme korunmuştur.
+- Kaydırılabilir emoji seçici eklendi; emoji karakter dizileri bozulmadan eklenir.
+- Windows Segoe UI Emoji yazı tipiyle renkli sistem emojileri kullanılır (görüntülenen tasarım Windows yazı tipine bağlıdır).
+
+
+YENİ (v1.10.0) - PROFİL MENÜSÜ VE ANA SAYFA
+-----------------------------------------
+- Üst menüden UYGULAMALAR sekmesi kaldırıldı.
+- Ana sayfadaki UYGULAMALAR butonu, uygulama sayacı, uygulama listesi ve
+  uygulama ekleme kısayolu kaldırıldı.
+- Sağ üstte kullanıcı adı gösterilir; fare üzerine gelince PROFİL ipucu görünür.
+- Kullanıcı adına tıklayınca profil penceresi açılır.
+- Profil başlığı kayıtlı kullanıcı adıyla gösterilir.
+- Profil sayfasında profil fotoğrafı, durum, son oynanan oyunlar ve profil
+  yorumları bölümleri bulunur.
+
+
+YENİ (v1.10.1) - PROFİL AÇILIR MENÜ DÜZELTMESİ
+---------------------------------------------
+- Üst çubuktaki kullanıcı adının üzerine gelince gerçek bir açılır menü gösterilir.
+- Menüde Profil ve Profili düzenle seçenekleri bulunur.
+- Kullanıcı adı normal durumda görünür; üzerine gelince aşağı ok ve mavi vurgu çıkar.
+- Kullanıcı adına veya profil menüsündeki seçeneğe tıklayarak profil açılır.
+
+
+YENİ (v1.10.2) - PROFİL MENÜSÜ TIKLAMA HATASI
+---------------------------------------------
+- Profil menüsündeki iki seçeneğin de boşa tıklanmasına neden olan
+  ProfileDialog.run() çağrısı düzeltildi.
+- Dialog sınıfının gerçek yaşam döngüsü olan present() ve wait() kullanılır.
+- Profil açılış hataları artık kullanıcıya hata penceresinde gösterilir.
+- Menü seçenekleri açıkça profil penceresine bağlandı.
+
+
+YENİ (v1.10.3) - PROFİL AÇILIŞ HATASI
+------------------------------------
+- Profil ekranında son oynanan oyunların süresini biçimlendiren fmt_duration
+  fonksiyonunun views.py içe aktarımı eklendi.
+- Önceki sürümde profil penceresinin açılmasını durduran NameError giderildi.
+
+
+YENİ (v1.11.0) - PROFİL FOTOĞRAFI, YORUMLAR VE KİŞİSEL OYUN SÜRESİ
+-------------------------------------------------------------------
+- Profil üst bilgisindeki fotoğrafa tıklayarak dosya seçme penceresi açılır.
+- Profil yorumları alanına yorum yazma ve ekleme satırı eklendi.
+- Oynama süreleri artık ortak kütüphane toplamından ayrı olarak kullanıcı hesabına
+  kaydedilir; her hesap kendi oyun süresini ve son oynama tarihini görür.
+- Önceki genel oynama süreleri hesaplara kopyalanmaz; yeni sürümle kişisel takip başlar.
+
+
+YENİ (v1.12.0) - PROFİL ANA SEKMEYE TAŞINDI
+-------------------------------------------
+- Üst menüye OYUNLAR sekmesinin hemen yanına PROFİL sekmesi eklendi.
+- Eski açılır menüdeki "Profili düzenle" seçeneği kaldırıldı.
+- Kullanıcı adı menüsünde yalnızca "Profil" seçeneği bırakıldı.
+- Profil fotoğrafı, profil durumu, son oynanan oyunlar ve kullanıcıya özel
+  oyun süreleri, profil yorumları, arkadaşlar ve gruplar özellikleri
+  ayrı pencere yerine ana uygulama içindeki Profil sayfasına taşındı.
+
+
+YENİ (v1.12.1) - PROFİL SEKME VE MENÜ DÜZELTMESİ
+------------------------------------------------
+- Üst menü sırası: ANA SAYFA, OYUNLAR, PROFİL, MAĞAZA, DESTEK, YÖNETİM.
+- Profil sekmesi artık ana pencere içinde açılır.
+- Eski ProfilDialog içindeki tüm profil/arkadaş/grup callback metotları
+  ana sayfadaki ProfilePage'e bağlandı; bu, tıklama sonrası boş/tepkisiz
+  kalma sorununu giderir.
+- Profil sayfası oluşturulurken hata olursa durum çubuğunda hata gösterilir.
+- Kullanıcı adı açılır menüsünde yalnızca Profil bulunur; Profili düzenle yoktur.
+- Uygulama sürümü 1.12.1.
+
+
+YENİ (v1.13.0) - PROFİL KİŞİSELLEŞTİRME VE DURUM
+------------------------------------------------
+- Profil fotoğrafı için eski RESİM SEÇ / KALDIR düğmeleri kaldırıldı.
+  Avatarın üzerine tıklayarak profil fotoğrafı seçilebilir.
+- Nick değiştirme penceresi eklendi; nick 3-20 karakter ve benzersiz olmalıdır.
+- Durum seçimi profil üst bilgisinde nick'in yanına taşındı:
+  Çevrimiçi, Müsait Değil, Dışarda, Gizli.
+- Windows'ta 5 dakika kullanıcı girişi algılanmazsa durum otomatik Dışarda olur.
+  Kullanıcı tekrar etkinleşince otomatik durum Çevrimiçi'ye döner.
+- Profil arka plan resmi seçme özelliği eklendi; seçim kullanıcı hesabına kaydedilir.
+- Profil sayfası artık ayrı avatar kaldırma/durum kaydetme alanları göstermez.
+
+
+YENİ (v1.13.1) - PROFİL ARKA PLANI VE BİLDİRİM
+------------------------------------------------
+- Profil üst banner alanı Canvas tabanlı olarak yenilendi.
+- Profil arka plan resmi banner alanına kırpılarak ölçeklenir ve görünür.
+- Profil fotoğrafı güncelleme bildirimi 3 saniye sonra otomatik temizlenir.
+
+
+YENİ (v1.13.2) - KURUCU PROFİL ETİKETİ
+------------------------------------------------
+- Profil başlığındaki metinler yüksek kontrastlı beyaz renge alındı.
+- İlk kurucu hesabı (admin anahtarı ve admin rolü) için KURUCU etiketi gösterilir.
+- Normal kayıt olan kullanıcılar Kurucu olamaz; standart ÜYE etiketi görür.
+- Başka yönetici hesapları Kurucu değil Yönetici etiketi görür.
+
+
+YENİ (v1.13.3) - ŞEFFAF PROFİL YAZILARI VE DURUM MESAJI
+------------------------------------------------
+- Profil kapak görseli üzerindeki yazılar Canvas metni olarak çizilir; arkalarında siyah etiket kutuları yoktur.
+- Profil avatarı doğrudan kapak görseli üzerine yerleştirilir.
+- Kullanıcı profil durum mesajı ekleyebilir, düzenleyebilir ve silebilir.
+- Profil durum mesajı kullanıcı hesabına kaydedilir ve arkadaş görünümünde gösterilir.
+- Profil durumu (Çevrimiçi / Müsait Değil / Dışarda / Gizli) ayrı özellik olarak korunur.
+
+
+YENİ (v1.13.4) - RENKLİ PROFİL DURUMU VE KALEM KISAYOLU
+------------------------------------------------
+- Profil adının yanında renkli nokta ve durum etiketi gösterilir.
+- Durum etiketi tıklanınca renkli Çevrimiçi, Müsait Değil, Dışarda ve Gizli seçenekleri açılır.
+- Seçilen durum kullanıcı hesabına kaydedilir.
+- Durum mesajı düzenleme düğmesi metin yanına taşındı ve kalem simgesine dönüştürüldü.
+
+
+YENİ (v1.13.5) - PROFİL İÇİ ARKADAŞ LİSTESİ
+------------------------------------------
+- Profildeki ARKADAŞLAR ve GRUPLAR sekmeleri kaldırıldı.
+- Arkadaş listesi profil kapak görselinin altında gösterilir.
+- Başlıkta gerçek arkadaş sayısı dinamik olarak gösterilir.
+- Her arkadaş için avatar, kullanıcı adı, çevrimiçi/son görülme bilgisi ve seviye rozeti gösterilir.
+- Arkadaş satırına tıklayınca ilgili sohbet penceresi açılır.
+
+
+YENİ (v1.13.6) - KOMPAKT ARKADAŞ LİSTESİ VE PROFİL KARTI
+------------------------------------------------
+- Profil içindeki arkadaş listesi yüksekliği 142 px yerine 92 px olarak ayarlandı.
+- Satır aralıkları ve avatar boyutu küçültüldü.
+- Arkadaş satırının üzerine gelince Steam benzeri mini profil kartı açılır.
+- Mini kartta kapak görseli (varsa), avatar, kullanıcı adı, çevrimiçi durumu,
+  rol/seviye ve XP (hesapta varsa) gösterilir.
+- Arkadaş satırına tıklayınca sohbet yerine ayrı profil penceresi açılır.
+- Profil penceresinde avatar, kapak, durum, seviye, son oynanan oyunlar,
+  profil yorumları ve sohbet açma düğmesi bulunur.
+
+
+YENİ (v1.13.7) - ARKADAŞ HOVER KARTI VE SOHBET
+------------------------------------------------
+- Arkadaş üzerine gelindiğinde açılan mini profil kartının konumu düzeltildi;
+  kart ekranın dışına taşmamaya ve ana uygulama penceresinde görünmeye çalışır.
+- Fare arkadaş satırından mini karta geçerken kartın aniden kapanması engellendi.
+- Kartta kullanıcı adı, durum ve seviye bilgileri arka plan görselinin üzerinde
+  gösterilir; kullanıcı adı arkasındaki ayrı düz renk panel kaldırıldı.
+- Kullanıcı adının yanına PROFİLE GİT bağlantısı eklendi.
+- Bağlantıya tıklayınca arkadaşın profil penceresi açılır.
+- Arkadaş profilindeki SON OYNANAN OYUNLAR ve PROFİL YORUMLARI bölümleri kaldırıldı.
+- Yerlerine SOHBET bölümü ve SOHBET ET düğmesi eklendi.
+
+
+YENİ (v1.13.8) - ARKADAŞ HOVER KARTI DÜZELTMESİ
+------------------------------------------------
+- Hover kartındaki PROFİLE GİT yazısı kaldırıldı.
+- Kart artık tam arkadaş satırına göre değil, kullanıcı adının hemen yanına açılır.
+- Sağ tarafta yer yoksa kart kullanıcının sol yanında gösterilir.
+- Fare karta geçerken kapanma gecikmesi artırıldı; imleç kartın üzerindeyken
+  otomatik kapanma yapılmaz.
+
+
+YENİ (v1.13.9) - ARKADAŞ KARTI VE SOHBET
+------------------------------------------------
+- Arkadaş hover kartı, imleç arkadaş satırından ve kartın kendisinden
+  ayrıldığında kapanacak şekilde düzeltildi.
+- Kartın üzerinde gezinirken açık kalır; karttan ayrılınca kısa sürede kapanır.
+- Sağ tık menüsündeki "Sohbet aç" komutu "Sohbet et" olarak adlandırıldı.
+- Arkadaş profil penceresindeki "SOHBET ET" düğmesi özel sohbet penceresini açar.
+
+Kontrol:
+- Tüm Python dosyaları derleme kontrolünden geçti.
+- Otomatik testlerde iki mevcut ortam/başlatıcı testi başarısız oldu:
+  Steam test klasöründe izin hatası ve .bat başlatıcı test beklentisi.
+  Bu testler hover/sohbet değişiklikleriyle ilgili değildir.
+
+
+YENİ (v1.13.11) - SOHBET MENÜSÜ VE ÇEVRİMDIŞI DURUMU
+---------------------------------------------------
+- Arkadaş profil penceresindeki boş "SOHBET ET" alanı yerine çalışan sohbet menüsü geldi:
+  mesaj geçmişi, yazı kutusu ve GÖNDER (Enter de gönderir). Yalnızca arkadaşlar sohbet edebilir.
+  "AYRI PENCERE" düğmesi eski sohbet penceresini açar. Oturum kapanınca bu pencere de kapanır.
+- Durum listesine "Çevrimdışı" eklendi (profil durum menüsü ve Arkadaşlar penceresi).
+- Oturum kapatınca (ÇIKIŞ, KİLİTLE, bakiye bitişi, program kapanışı) kullanıcı otomatik
+  Çevrimdışı olur ve son görülme zamanı kaydedilir. Girişte otomatik Çevrimiçi olur
+  (elle seçtiğin Müsait Değil / Dışarda / Gizli durumu bir sonraki girişte hatırlanır).
+- Çevrimdışı kişinin profilinde, kartında ve arkadaş listesinde:
+      Şu Anda Çevrimdışı
+      Son Çevrimiçi 48 gün önce      (az önce / dakika / saat / gün olarak kendiliğinden güncellenir)
+- Program kapanmadan çökerse ya da bilgisayar aniden kapanırsa, 90 saniye içinde kişi
+  başkalarına Çevrimdışı görünür.
+- Test: python tools\test_presence.py
+
+
+YENİ (v1.8) - OYUN PROFİL KARTI GÖRSELİ
+---------------------------------------
+- Kütüphane > oyun seç > Düzenle ekranında "Profil kartı görseli" alanı ve RESİM EKLE düğmesi bulunur.
+- Seçilen görsel uygulamanın %APPDATA%\\Sizouse\\game_profile_art klasörüne kopyalanır; kaynak dosya taşınmaz.
+- Arkadaş listesindeki oyun satırının üzerine gelince açılan Steam tarzı kartta bu görsel gösterilir.
+- Counter-Strike 2 için örnek görsel projeye eklenmiştir; CS2 düzenleme ekranında varsayılan olarak seçili gelir.
+- Görsel PNG, JPG, JPEG, WEBP ve BMP biçimlerini destekler.
+
+
+YENİ (v1.14.0) - OYUN PROFİL KARTLARI VE STEAM GÖRSELLERİ
+---------------------------------------------------------
+- Counter-Strike 2 profil kartında kullanıcının gönderdiği görsel varsayılan hale getirildi.
+- Steam AppID bulunan diğer oyunlar için resmi Steam header görseli arka planda indirilir.
+- Özel profil kartı görseli seçilmiş oyunların görselleri otomatik indirme tarafından değiştirilmez.
+- Profil kartı görselleri kırpılmadan, kaynak oranı korunarak daha büyük gösterilir.
+- Oyun Ekle/Düzenle ekranındaki RESİM EKLE ile her oyun için ayrı özel görsel seçilebilir.
+- Steam görseli bulunamazsa mevcut kapak/ikon görünümü korunur.
+
+
+GÜNCELLEME (v1.14.1) - PROFİL KARTI GÖRSELİNİ KALDIRMA
+------------------------------------------------------
+- Arkadaşların oyun satırından açılan profil kartında oyun görseli kaldırıldı.
+- Son Oynananlar bölümünde CS2 özel profil kartı küçük resmi kaldırıldı.
+- CS2'nin normal Steam oyun kapak görseli korunur. Diğer oyunların mevcut özel görselleri korunur.
+
+
+ŞİFREMİ UNUTTUM - E-POSTA KODU (v1.14.4)
+----------------------------------------
+- Giriş ekranındaki "PROFİL RESMİMİ DEĞİŞTİR" kısayolu kaldırıldı.
+- Şifremi Unuttum ekranında KAYITLI E-POSTA / KULLANICI ADI sekmelerinden biri seçilir.
+- Her iki yöntemde de kod, hesabın kayıtlı e-posta adresine gönderilir.
+- 6 haneli kod 10 dakika geçerlidir; en fazla 5 doğrulama denemesi yapılabilir.
+- Kod doğrulanmadan yeni şifre belirleme alanları açılmaz.
+
+E-POSTA GÖNDERİMİNİ ETKİNLEŞTİRME
+---------------------------------
+Güvenli e-posta gönderimi için SMTP hesabı tanımlanmalıdır. Gmail kullanıyorsanız
+Google hesabınızda 2 Adımlı Doğrulama'yı açıp bir Uygulama Şifresi oluşturun.
+Normal Gmail şifrenizi kullanmayın.
+
+Windows'ta Komut İstemi'nde (kendi değerlerinizle) bir kez çalıştırın:
+  setx SIZOUSE_SMTP_HOST "smtp.gmail.com"
+  setx SIZOUSE_SMTP_PORT "465"
+  setx SIZOUSE_SMTP_USER "gonderenadres@gmail.com"
+  setx SIZOUSE_SMTP_PASSWORD "GOOGLE_UYGULAMA_SIFRESI"
+  setx SIZOUSE_SMTP_FROM "gonderenadres@gmail.com"
+
+Bu komutlardan sonra Sizouse'u tamamen kapatıp yeniden açın. 465 portu SSL,
+587 portu STARTTLS kullanır. SMTP tanımlanmadan kod gönderilemez; uygulama
+bunun yerine anlaşılır bir yapılandırma hatası gösterir.
+
+
+GÜNCELLEME v1.14.5 — KAYITLI E-POSTA DÜZELTMESİ
+------------------------------------------------
+Yönetim Paneli > Kullanıcılar bölümünde artık KAYITLI E-POSTA sütunu görünür.
+Önceden e-posta alanı olmadan oluşturulmuş hesaplar için kullanıcıyı seçip
+E-POSTA DÜZENLE düğmesine basarak hesabın gerçek e-posta adresini kaydedin.
+Yeni kullanıcı oluştururken de E-posta alanını doldurun.
+
+ÖNEMLİ: E-posta adresi hesaba kaydedilmeden şifre kurtarma e-postası gönderilemez.
+E-posta hesabı kaydedildikten sonra SMTP gönderici ayarları da yapılmış olmalıdır.
+
+
+E-POSTA İLE ŞİFRE KURTARMA (GMAIL SMTP)
+---------------------------------------
+1. Sizouse klasöründeki .env dosyasını Not Defteri ile açın.
+2. SIZOUSE_SMTP_USER alanına kod gönderecek Gmail adresini yazın.
+3. Google Hesabı > Güvenlik > 2 Adımlı Doğrulama'yı açın.
+4. https://myaccount.google.com/apppasswords adresinden Sizouse için 16 haneli Uygulama Şifresi oluşturun.
+5. Bu 16 haneli şifreyi SIZOUSE_SMTP_PASSWORD alanına yazın (normal Gmail şifresi değil).
+6. SIZOUSE_SMTP_FROM alanına aynı Gmail adresini yazın. Kaydedip Sizouse'u yeniden başlatın.
+7. Yönetim > Kullanıcılar bölümünde her eski hesap için kullanıcıyı seçip E-POSTA DÜZENLE ile o kişinin erişebildiği e-posta adresini kaydedin.
+8. Bundan sonra kayıtlı e-postası olan tüm kullanıcılar ŞİFREMİ UNUTTUM > KULLANICI ADI veya KAYITLI E-POSTA yoluyla 6 haneli kod alabilir.
+
+ÖNEMLİ: Eski hesaplarda kayıtlı e-posta yoksa sistem o kişinin e-posta adresini kendiliğinden bilemez. Yönetici her hesaba gerçek ve kullanıcıya ait e-posta adresini eklemelidir. .env dosyasını kimseyle paylaşmayın.
+
+
+YENİ (v1.15.0) - STEAM TARZI KÜTÜPHANE GÖRÜNÜMÜ
+------------------------------------------------
+- Genel renk paleti Steam'in koyu mavi-gri görünümünden esinlenerek yenilendi.
+- OYUNLAR sayfasında OYNA düğmesi yeşil başlatma rengine geçirildi.
+- Oyun detayına toplam oynama süresi, son oynama ve başlatma kaynağı bilgi kartları eklendi.
+- Steam AppID bulunan oyunlarda Mağaza, Topluluk, Tartışmalar, Rehberler, Atölye ve Pazar kısayolları eklendi.
+- Var olan kullanıcı, bakiye, mağaza, indirme, arkadaş, profil, yönetim, destek ve sohbet işlevleri korunmuştur.
+- Steam'in kendi hesap/mağaza/atölye/başarımlar altyapısı taklit edilmez; ilgili kısayollar resmi Steam sayfalarını açar.
+
+EKRAN GÖRÜNTÜLERİ (profil > Son Oynanan Oyunlar)
+------------------------------------------------
+- Profildeki her oyun satırında "📷 Ekran Görüntüleri N" düğmesi vardır (N = yüklenen resim sayısı).
+- Düğmeye basınca ayrı bir pencere açılır: o oyuna yüklediğin resimler küçük resim ızgarasında görünür.
+- "+ RESİM YÜKLE" ile bir ya da birden çok resim seçebilirsin (PNG, JPG, WEBP, BMP, GIF).
+  Resimler 1920x1080'i geçmeyecek şekilde küçültülür; oyun başına en fazla 60 resim.
+- Bir resme tıklayınca büyür; ◀ ▶ ile gezilir, SİL ile kaldırılır (dosya da silinir).
+- Pencere modal değildir; profil açıkken birden çok oyunun penceresini aynı anda açabilirsin.
+
+PROFİL SAYFASI - SOL MENÜ (Steam tarzı)
+-----------------------------------
+- Menüdeki PROFİL sekmesinde solda yan menü vardır; üstteki "PROFİL / VİTRİN" sekmeleri kaldırıldı.
+- VİTRİN artık İçerikler bölümünün en üstünde (Profil bölümünden kaldırıldı).
+- Aktivite: oynadığın oyunlar, yüklediğin ekran görüntüleri, incelemelerin, vitrine eklediklerin, gelen yorumlar.
+- Profil: afiş, son oynanan oyunlar (📷 ekran görüntüleri), arkadaş kartı, yorumlar.
+- Arkadaşlar: arkadaş ekle (kullanıcı adıyla istek), gelen istekleri kabul/red, arkadaş listesi, SOHBET ve PROFİL.
+- Gruplar: grup oluştur / gruplara katıl.
+- İçerikler: vitrin (resim galerisi), oyun başına ekran görüntüleri (GÖRÜNTÜLE ile ayrı pencere) ve yazdığın incelemeler.
+- Rozetler: 13 rozet; süre, oyun, resim, arkadaş, inceleme ve giriş sayına göre otomatik açılır (ilerleme gösterilir).
+- Envanter: kütüphanendeki oyunlar, en çok oynadığın en üstte; her oyunun oynama süresi.
+- Sizouse Retrospektifi: toplam süre, oynanan oyun, giriş, resim, inceleme, arkadaş, en çok / son oynanan oyun.
+  (Süreler kayıt tutulmaya başlandığından beri toplamdır; yıllık ayrım yoktur.)
+- Misafir hesabında yalnızca Profil bölümü görünür; diğer bölümler üye girişi ister.
+
+
+YENİ (v1.17.4) - STEAM TARZI PROFİL YORUMLARI
+---------------------------------------------
+- Profil yorumları (kendi profilin, arkadaş önizlemesi ve herkese açık profil penceresi) artık
+  Steam gibi: solda yorumu yazanın profil resmi, yanında ad, altında "1 saat önce" ve yorum metni.
+  En yeni yorum üstte; çok yorum olursa liste kaydırılır (fare tekerleği de çalışır).
+- Düzeltmeler: profil sayfasında ekran görüntüsü düğmesinin üstüne gelince oluşan "ACCENT_D" hatası;
+  arayüz smoke testindeki test kullanıcılarına parola/ücretsiz üyelik verildi (112 kontrol geçer).
+
+
+YENİ (v1.17.5) - YORUM SİLME / DÜZENLEME / PROFİL KARTI
+-------------------------------------------------------
+- Her yorumun sağ üstünde "Düzenle" ve "Sil" bulunur:
+    * DÜZENLE: yalnızca yorumu yazan kişi. Yorum yerinde düzenlenir (Enter kaydeder, Esc iptal),
+      zaman satırında "düzenlendi" yazar.
+    * SİL: yorumu yazan, profilin sahibi ve yönetici. Onay sorulur.
+  Yetkiler arayüz dışında da (social.py) denetlenir; misafirler yorum silemez/düzenleyemez.
+- Yorum yapanın adının ya da resminin üstüne gelince profil kartı açılır (resim, ad, durum,
+  rütbe, seviye). Ada tıklayınca o kişinin profil penceresi açılır.
+- Eski yorumlara otomatik kimlik verilir; mevcut veriler bozulmaz.
+- Test: python tools\test_comments.py
+
+YENİ (v1.18.0) - BİLDİRİM ÇANI VE BİLDİRİM SESLERİ
+--------------------------------------------------
+- Üst menüde, profil resminin soluna BİLDİRİM ÇANI eklendi. Okunmamış bildirim varsa çanın sağ üstünde
+  kırmızı sayı rozeti görünür (10 ve üstü "9+"). Misafir girişlerinde çan görünmez.
+- Çana tıklayınca bildirim paneli açılır: kim, ne zaman, ne yaptı. Okunmamışlar vurgulu gösterilir.
+    * Bildirime tıkla -> okundu olur ve ilgili yere gider:
+        Arkadaşlık isteği -> istekler penceresi | Mesaj / İstek kabulü -> o arkadaşla sohbet
+        Yorum -> Profil sayfası | Destek yanıtı -> Destek sayfası
+    * TÜMÜNÜ OKU, TEMİZLE ve her satırda ✕ (tek bildirimi sil). Çana tekrar tıklayınca ya da dışarı
+      tıklayınca panel kapanır. Panelin sağ üstündeki ⚙ düğmesi ses ayarlarını açar.
+- Bildirim gelen olaylar:
+    * Yeni arkadaşlık isteği       * Arkadaşlık isteğinin kabul edilmesi
+    * Yeni özel mesaj              * Profiline yazılan yeni yorum (kendi yorumun bildirim üretmez)
+    * Destek talebine yanıt verilmesi
+  Aynı kişiden gelen okunmamış mesajlar/yorumlar tek satırda birleşir ("3 yeni mesaj · ...").
+- Her yeni bildirimde SES çalar ve sağ üstte birkaç saniye görünen küçük bir bildirim kutusu açılır
+  (kutuya tıklayınca ilgili yere gider). Giriş yapınca okunmamış bildirimin varsa tek kutu + ses verilir.
+- Sohbet penceresi açıp odaktayken o kişiden gelen mesaj zaten görüldüğü için okundu sayılır.
+  Sohbeti, istekleri, Profil'i ya da Destek sayfasını açınca ilgili bildirimler de kendiliğinden okundu olur.
+- SES SİSTEMİ (Bildirim ve Ses Ayarları): çana ⚙ ile ya da profil menüsünden (kullanıcı adının üstüne gelince)
+  "Bildirim ve Ses Ayarları" ile açılır. Ayarlar hesaba özeldir ve anında kaydedilir.
+    * Bildirim seslerini aç/kapat  * Ses seviyesi (0-100)  * Her tür için ayrı aç/kapat
+    * Her tür için TEST düğmesi    * SES SEÇ...: her tür için kendi .wav dosyanı seç (en fazla 3 MB / 15 sn;
+      dosya kopyalanır, orijinali silinse de ses kaybolmaz)  * SIFIRLA: varsayılan sese dön
+    * "Müsait Değil durumundayken sesleri sustur" (varsayılan açık): bildirimler yine gelir, yalnızca ses susar.
+- Varsayılan sesler her tür için farklı kısa çan melodileridir; dosya gerekmez, program ilk kullanımda
+  %APPDATA%\Sizouse\sounds klasörüne üretir. Windows'ta winsound ile çalınır; ses çalıcısı yoksa Tk zil sesi kullanılır.
+- Eski, tekil Windows bip sesleri (arkadaş penceresindeki mesaj/istek bipleri) kaldırıldı; tüm sesler artık
+  bu merkezi sistemden çalar, böylece aynı olay için iki ses duyulmaz.
+- Bildirimler %APPDATA%\Sizouse\notifications.json içinde saklanır (kullanıcı başına en çok 100).
+  Kullanıcı o sırada çevrimdışıysa bildirimleri bir sonraki girişte görür.
+- Yeni dosyalar: sizouse\notifications.py (depo + ses), sizouse\notification_ui.py (panel, kutu, ayarlar).
+  Test: python tools\test_notifications.py
+- NOT: Hesaplar ve sosyal veriler hâlâ bilgisayar başınadır; çan ve ses, o bilgisayardaki olayları
+  (aynı veri klasörünü paylaşan işlemler dahil) bildirir. Farklı PC'ler arası canlı bildirim için merkezi
+  sunucu gerekir.
+
+
+YENİ (v1.19.0) - PROFİL RESİMLİ BİLDİRİMLER VE ARKADAŞLAR SEKMESİ
+----------------------------------------------------------------
+- BİLDİRİMLER: Mesaj, yorum, arkadaşlık isteği ve istek kabulü bildirimlerinde artık gönderen kişinin
+  PROFİL RESMİ görünür (resmin sağ altında bildirim türünü gösteren küçük rozet). Hem çan panelinde hem de
+  sağ üstte beliren küçük bildirim kutusunda geçerlidir. Gönderen olmayan bildirimler (destek yanıtı,
+  açılış özeti) eski renkli simgeyle kalır.
+- ARKADAŞLIK İSTEKLERİ PROFİL OLARAK GÖRÜNÜR: İstek gönderen kişi profil resmi, adı ve durumuyla listelenir
+  (KABUL ET / YOK SAY). Eski istek penceresi de aynı görünüme alındı.
+- YENİ ÜST MENÜ SEKMESİ "ARKADAŞLAR" (PROFİL'in yanında): Steam tarzı koyu arkadaş paneli.
+    * Üstte ARKADAŞLAR başlığı ve sohbet bağlantı durumu (Yerel / Canlı), altında yeşil "+ ARKADAŞ ARA" düğmesi
+      (ad ya da kullanıcı adıyla arar, sonuçlarda profil resmi görünür, İSTEK GÖNDER ile istek yollar).
+    * "Adın (sen) / Profilim" kartı (tıklayınca Profil sayfası), ARKADAŞLIK İSTEKLERİ, ÇEVRİMİÇİ — n ve
+      ÇEVRİMDIŞI — n bölümleri; her satırda profil resmi ve durum. Gizli kişiler çevrimdışı görünür.
+    * Sağ tık: Profili aç / Sohbet penceresi aç / Arkadaşlıktan çıkar / Engelle.
+    * Bir arkadaşa tıklayınca sağda profil kartı, PROFİL YORUMLARI (yazanın profil resmiyle) ve ÖZEL
+      MESAJLAŞMA (her mesajın yanında gönderenin profil resmiyle, Enter ile gönderme, canlı yenileme) açılır.
+    * ARKADAŞLAR sekmesini açınca arkadaşlık isteği / kabul bildirimleri okundu olur; bildirime tıklayınca
+      ilgili kişi bu sekmede seçili açılır.
+- Alttaki "ARKADAŞLAR VE SOHBET" düğmesi ve ayrı sohbet penceresi aynen duruyor.
+- Test: python tools\test_friends_ui.py
+
+
+YENİ (v1.19.1) - YENİ KULLANICI PROFİLİ PENCERESİ
+-------------------------------------------------
+- Birinin adına/resmine tıklayınca (yorumlar, arkadaş listesi, PROFİLİ AÇ) açılan profil penceresi yeniden
+  tasarlandı: üstte küçük profil resmi + ad + durum şeridi; altında büyük profil resmi, ad, rol (Yönetici / Üye)
+  ve durum ("● Oynuyor: OYUN" ya da Çevrimiçi / Dışarda / Çevrimdışı).
+- OYNADIĞI OYUNLAR: yuvarlak oyun simgesi, oyun adı ve "● Şu an oynuyor" ya da son oynama + toplam süre.
+- YORUMLAR: mavi başlık bandı, "Tüm yorumları görüntüle (n yorum)" (tıklayınca tüm yorumlar tek listede), ‹ 1 › sayfa
+  okları (sayfa başına 10 yorum), solda kendi profil resmin olan "Yorum ekle" kutusu + GÖNDER; yorum yoksa
+  ortada "Henüz yorum yok." Yorumların yanında yazanın profil resmi görünür; düzenle/sil çalışmaya devam eder.
+- Pencere kendiliğinden yenilenir (durum, oynadığı oyun, yeni yorumlar). Aynı kişi için tek pencere açılır.
+- Test: python tools\test_friends_ui.py
+
+
+YENİ - GELİŞMİŞ GRUP SİSTEMİ
+----------------------------
+Profil > Gruplar: grup oluştur (isteğe bağlı "katılmak için onay gereksin"), ara, katıl / istek gönder.
+Gruba AÇ'a basınca grubun kendi penceresi açılır (sağda kim çevrimiçi / çevrimdışı canlı görünür):
+- SOHBET   : grup içi canlı sohbet, resim gönderme (📎), mesaj silme (kendi mesajın / yönetim).
+- KONULAR  : konu aç, cevap yaz, resim ekle. Moderatör+ konuyu sabitler, kilitler, siler.
+- ÜYELER   : üyeye tıkla -> rol ver, yetkilerini aç/kapat, sustur, gruptan çıkar, yasakla, sahipliği devret.
+- İSTEKLER : (moderatör+) katılım isteklerini onayla / reddet. İstek gelince bildirim çanı çalar.
+- AYARLAR  : (yönetici+) grup resmi değiştir/kaldır, ad, açıklama, katılım onayı, varsayılan üye yetkileri,
+             yasaklı listesi, grubu sil (yalnızca kurucu).
+Roller    : KURUCU > YÖNETİCİ > MODERATÖR > ÜYE
+  Kurucu    : her şey; yönetici atar, sahipliği devreder, grubu siler.
+  Yönetici  : ayarlar, grup resmi, moderatör atama, üyelere yetki verme/alma, çıkarma/yasaklama, istekler.
+  Moderatör : istekleri onaylar, üyeyi susturur/çıkarır, mesaj/konu siler, konuyu sabitler/kilitler.
+  Üye       : yetkileri kadar: sohbet yazma, konu açma, cevap yazma, resim ekleme (yönetici kişi bazında açıp kapatır).
+Durum     : Çevrimiçi / Müsait Değil / Dışarıda = aktif; Gizli ve Çevrimdışı = çevrimdışı görünür.
+Eski gruplar otomatik yeni sisteme taşınır (üyeler kullanıcı anahtarına çevrilir, kurucu korunur).
+Test: python tools/test_groups.py
+
+YENİ (v1.20.0) - STEAM TASARIM YENİLEMESİ
+-----------------------------------------
+- DÜĞMELER: mavi (birincil) ve yeşil (OYNA / BAŞLAT / İNDİR) düğmeler Steam'in imza degradesiyle çizilir,
+  üzerine gelince açılır, basınca koyulaşır. İkincil (ghost) düğmeler Steam'in yarı saydam mavisi olur.
+- KAYDIRMA ÇUBUĞU: oksuz, ince, koyu gri (üzerine gelince açılır).
+- GİRİŞ EKRANI: koyu Steam mavisi degrade arka plan + ince çerçeveli, üstte mavi şeritli kart.
+- ANA SAYFA: "ÖNE ÇIKANLAR" kaydırıcısı (7 sn'de bir döner; ‹ › oklar, noktalar, sağda liste; OYNA / DETAYLAR
+  düğmeleri) + raflar: Son Oynananlar, Favorilerin, En Çok Oynananlar, Yeni Eklenenler. Kapaklar üzerine
+  gelince parlar.
+- ÜST MENÜ / ALT ÇUBUK: seçili sekmede parlak mavi çizgi, üzerine gelince beyaz yazı; alttaki
+  "ARKADAŞLAR VE SOHBET" düğmesi Steam'deki gibi mavi.
+- KÜTÜPHANE: arama kutusu büyüteçli, ipuçlu; liste "★ FAVORİLER" ve "OYUNLAR" başlıklarıyla bölünür.
+- MAĞAZA: büyüteçli arama + kategori çipleri (en çok olandan başlar); kart üzerine gelince çerçeve parlar.
+- MENÜLER / DİYALOGLAR: tüm açılır menüler tek koyu stilde; pencerelerin üstünde mavi şerit.
+- ÇAN + MEGAFON: ikisi de aynı Steam mavisi (imaging.ICON_COLOR), üzerine gelince açılır; rozet kırmızı kalır.
+- Test: python tools/test_design.py  (düğme degradesi, kaydırıcı, giriş arka planı, liste başlıkları, çipler)
+- NOT: Gönderdiğin zip'teki .env (SMTP şifren) yeni pakete KONMADI; kendi .env dosyanı bu klasöre kopyala
+  (örnek için .env.example). Şifreyi zip'le paylaşmamanı öneririm.
+
+YENİ (v1.20.1) - DUYURULARDA RESİM + TIKLAYINCA DETAY
+-----------------------------------------------------
+- Yönetim > Duyurular > "+ YENİ DUYURU" / DÜZENLE: "RESİM SEÇ…" ile resim eklenir, "RESMİ KALDIR" ile çıkarılır
+  (önizleme görünür). Resim 1280 px'e küçültülüp JPEG olarak %APPDATA%\Sizouse\announcement_images'a kaydedilir;
+  duyuru silinince ya da resim değişince eski dosya da silinir.
+- Megafon paneli: kartta küçük resim görünür; karta (herhangi bir yerine) tıklayınca panel kapanır ve duyurunun
+  tamamı (büyük resim + tam metin + yazan/tarih) ayrı pencerede açılır. Yönetici bu pencereden DÜZENLE'ye geçebilir.
+- Yönetim > Duyurular: yeni RESİM sütunu, "AÇ" düğmesi; satıra çift tıklayınca duyuru açılır.
+- NOT: resimler duyuruyu yazan bilgisayarda saklanır; duyuru dosyası başka PC ile paylaşılıyorsa
+  announcement_images klasörünü de aynı yere koy.
+
+
+YENİ (v1.20.3) - ÜST MENÜ SADELEŞTİ, MAĞAZA ALT MENÜSÜ
+------------------------------------------------------
+- Üst menüden ANA SAYFA ve OYUNLAR sekmeleri kaldırıldı. Üst menü artık:
+  PROFİL · ARKADAŞLAR · MAĞAZA · DESTEK · YÖNETİM
+- MAĞAZA sekmesinin üstüne gelince (PROFİL'deki gibi) alt menü açılır:
+      Ana Sayfa
+      Oyunlar
+      Mağaza
+  MAĞAZA'ya tıklamak doğrudan mağazayı açar. Ana Sayfa ya da Oyunlar açıkken MAĞAZA sekmesi vurgulu kalır.
+- Giriş yapınca yine Ana Sayfa açılır.
+- MİSAFİR girişinde de MAĞAZA alt menüsü açılır (misafirin Oyunlar'a ulaşabilmesi için);
+  PROFİL alt menüsü misafire kapalıdır.
+- PROFİL alt menüsündeki "Oyunlar" satırı olduğu gibi duruyor.
+- Test: python tools\test_nav_submenu.py
