@@ -1,9 +1,0 @@
-SIZOUSE v1.26.0 — FOUNDER PREMIUM VE PROFİL ÇERÇEVELERİ
-
-- Kurucu hesabı kontrolü profil ekranındaki kurucu hesabıyla eşitlendi (admin/sizouse anahtarı + admin rolü).
-- Kurucu hesabında Premium durumu FOUNDER AKTİF / ücretsiz-süresiz olarak gösterilir.
-- Premium ayrıcalıkları 6'dan 12 ayrıntılı özelliğe genişletildi.
-- Profil çerçevesi kare/durum rengi görünümünden halka tabanlı kişiselleştirilebilir tasarıma dönüştürüldü.
-- Klasik Mavi ücretsiz; Neon Mavi, Royal Mor, Carbon Gümüş, Aurora ve Founder Altın Premium erişimine bağlandı.
-- Seçilen profil çerçevesi kullanıcı verisine kaydedilir ve sonraki açılışta uygulanır.
-- Premium hakları yerel hesap alanlarıyla arayüz seviyesinde kontrol edilir. Gerçek ücretli üyelikte sunucu tarafı doğrulama zorunludur.
