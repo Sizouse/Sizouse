@@ -205,94 +205,46 @@ def make_discord_badge(size: int) -> Image.Image:
 ICON_COLOR = (102, 192, 244)
 
 
-def make_bell(size: int, count: int = 0, hover: bool = False) -> Image.Image:
-    """Bildirim çanı: gri çan simgesi; okunmamış bildirim varsa sağ üstte kırmızı sayı rozeti."""
-    ss = size * 4
+def _make_header_outline_icon(filename: str, size: int, count: int = 0, hover: bool = False) -> Image.Image:
+    """Üst çubuk için referans görseldeki ince mavi çizgi ikonları üretir."""
+    ss = max(1, int(size)) * 4
     im = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    body = _mix(ICON_COLOR, 0.45 if hover else 0.0)
-    cx = 0.45 * ss
-    d.ellipse((cx - 0.05 * ss, 0.09 * ss, cx + 0.05 * ss, 0.21 * ss), fill=body)  # tepe topuzu
-    d.ellipse((cx - 0.24 * ss, 0.17 * ss, cx + 0.24 * ss, 0.63 * ss), fill=body)  # kubbe
-    d.rectangle((cx - 0.24 * ss, 0.40 * ss, cx + 0.24 * ss, 0.68 * ss), fill=body)
-    d.polygon([(cx - 0.24 * ss, 0.60 * ss), (cx + 0.24 * ss, 0.60 * ss),
-               (cx + 0.37 * ss, 0.74 * ss), (cx - 0.37 * ss, 0.74 * ss)], fill=body)
-    d.rounded_rectangle((cx - 0.41 * ss, 0.68 * ss, cx + 0.41 * ss, 0.77 * ss), radius=0.045 * ss, fill=body)
-    d.pieslice((cx - 0.11 * ss, 0.73 * ss, cx + 0.11 * ss, 0.93 * ss), 0, 180, fill=body)  # dil
+    try:
+        from .ui import asset
+        with Image.open(asset(filename)) as source:
+            icon = source.convert("RGBA")
+        max_w = int(ss * 0.82)
+        max_h = int(ss * 0.82)
+        scale = min(max_w / icon.width, max_h / icon.height)
+        icon = icon.resize((max(1, int(icon.width * scale)), max(1, int(icon.height * scale))), Image.Resampling.LANCZOS)
+        alpha = icon.getchannel("A")
+        color = _mix(ICON_COLOR, 0.35 if hover else 0.0)
+        tint = Image.new("RGBA", icon.size, color)
+        tint.putalpha(alpha)
+        im.alpha_composite(tint, ((ss - tint.width) // 2, (ss - tint.height) // 2))
+    except Exception:  # noqa: BLE001
+        pass
     if count > 0:
+        d = ImageDraw.Draw(im)
         txt = str(count) if count < 10 else "9+"
-        r = 0.27 * ss
-        bx, by = 0.73 * ss, 0.27 * ss
-        d.ellipse((bx - r - 0.035 * ss, by - r - 0.035 * ss, bx + r + 0.035 * ss, by + r + 0.035 * ss),
-                  fill=(4, 6, 11, 255))  # koyu halka: rozet çandan ayrılsın
-        d.ellipse((bx - r, by - r, bx + r, by + r), fill=(232, 32, 46, 255))
-        f = load_font(int(ss * (0.36 if len(txt) == 1 else 0.27)), True)
+        r = 0.25 * ss
+        bx, by = 0.76 * ss, 0.24 * ss
+        d.ellipse((bx-r-0.035*ss, by-r-0.035*ss, bx+r+0.035*ss, by+r+0.035*ss), fill=(4, 6, 11, 255))
+        d.ellipse((bx-r, by-r, bx+r, by+r), fill=(232, 32, 46, 255))
+        f = load_font(int(ss * (0.34 if len(txt) == 1 else 0.26)), True)
         bb = d.textbbox((0, 0), txt, font=f)
-        d.text((bx - (bb[2] - bb[0]) / 2 - bb[0], by - (bb[3] - bb[1]) / 2 - bb[1]), txt, font=f,
-               fill=(255, 255, 255, 255))
+        d.text((bx-(bb[2]-bb[0])/2-bb[0], by-(bb[3]-bb[1])/2-bb[1]), txt, font=f, fill=(255,255,255,255))
     return im.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def _mix(c: tuple, k: float) -> tuple:
-    """Rengi beyaza doğru k oranında açar (hover için)."""
-    return tuple(int(v + (255 - v) * k) for v in c[:3]) + (255,)
-
-
-def _megaphone_shape() -> Optional[Image.Image]:
-    """assets/megafon.png (şeffaf siluet) kırpılıp kare tuvale ortalanır; bulunamazsa None."""
-    try:
-        from .ui import asset
-        with Image.open(asset("megafon.png")) as im:
-            im = im.convert("RGBA")
-    except Exception:  # noqa: BLE001
-        return None
-    bb = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
-    if bb:
-        im = im.crop(bb)
-    return im
+def make_bell(size: int, count: int = 0, hover: bool = False) -> Image.Image:
+    """Referans görseldeki ince çizgili bildirim zili."""
+    return _make_header_outline_icon("bell_outline.png", size, count, hover)
 
 
 def make_megaphone(size: int, count: int = 0, hover: bool = False) -> Image.Image:
-    """Duyuru megafonu (megafon.png silueti): kırmızı arka kısım + sap, açık gri huni, koyu dış hat; görülmemiş duyuru varsa sağ üstte kırmızı sayı rozeti."""
-    ss = size * 4
-    red = cone = _mix(ICON_COLOR, 0.45 if hover else 0.0)  # tek renk: çanla aynı
-    shape = _megaphone_shape()
-    if shape is None:  # dosya yoksa eski basit çizim
-        shape = Image.new("RGBA", (400, 400), (0, 0, 0, 0))
-        ImageDraw.Draw(shape).polygon([(120, 150), (300, 50), (300, 350), (120, 250)], fill=(102, 102, 102, 255))
-    box = int(ss * 0.86)  # dış hat için kenarda pay bırak
-    r = min(box / shape.width, box / shape.height)
-    shape = shape.resize((max(1, int(shape.width * r)), max(1, int(shape.height * r))), Image.Resampling.LANCZOS)
-    alpha = shape.getchannel("A")
-    w, h = shape.size
-    # solda (arka kısım + sap) kırmızı, sağda (huni) açık gri
-    split = int(w * 0.46)
-    fill = Image.new("RGBA", (w, h), cone)
-    fill.paste(Image.new("RGBA", (split, h), red), (0, 0))
-    part = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    part.paste(fill, (0, 0), alpha)
-    layer = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
-    ox, oy = (ss - w) // 2, (ss - h) // 2
-    layer.paste(part, (ox, oy), part)
-    # koyu dış hat: şeklin alfa maskesini genişletip altına koy
-    grow = max(3, int(ss * 0.06)) | 1
-    mask = layer.getchannel("A").filter(ImageFilter.MaxFilter(grow))
-    out = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
-    out.paste(Image.new("RGBA", (ss, ss), (8, 8, 10, 255)), (0, 0), mask)
-    im = Image.alpha_composite(out, layer)
-    if count > 0:
-        dd = ImageDraw.Draw(im)
-        txt = str(count) if count < 10 else "9+"
-        r = 0.27 * ss
-        bx, by = 0.73 * ss, 0.27 * ss
-        dd.ellipse((bx - r - 0.035 * ss, by - r - 0.035 * ss, bx + r + 0.035 * ss, by + r + 0.035 * ss),
-                   fill=(4, 6, 11, 255))
-        dd.ellipse((bx - r, by - r, bx + r, by + r), fill=(232, 32, 46, 255))
-        f = load_font(int(ss * (0.36 if len(txt) == 1 else 0.27)), True)
-        bb = dd.textbbox((0, 0), txt, font=f)
-        dd.text((bx - (bb[2] - bb[0]) / 2 - bb[0], by - (bb[3] - bb[1]) / 2 - bb[1]), txt, font=f,
-                fill=(255, 255, 255, 255))
-    return im.resize((size, size), Image.Resampling.LANCZOS)
+    """Referans görseldeki ince çizgili megafon."""
+    return _make_header_outline_icon("megaphone_outline.png", size, count, hover)
 
 
 # =========================================================================== Steam tarzı bileşen görselleri
