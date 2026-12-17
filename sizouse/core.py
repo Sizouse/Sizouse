@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 APP_NAME = "Sizouse"
-APP_VERSION = "1.21.0"
+APP_VERSION = "1.21.1"
 DISCORD_URL = "https://discord.gg/UPj6PFe"
 IS_WIN = sys.platform == "win32"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Sizouse/" + APP_VERSION
@@ -342,14 +342,23 @@ class Library:
                 return True
         return False
 
+    @staticmethod
+    def _search_key(value: str) -> str:
+        """Türkçe I/İ/ı karakterlerini arama sırasında eşitle."""
+        import unicodedata
+        value = str(value or "").casefold().replace("ı", "i")
+        return "".join(ch for ch in unicodedata.normalize("NFKD", value)
+                       if not unicodedata.combining(ch))
+
     def of_kind(self, kind: str, query: str = "", favorites: bool = False) -> list[Item]:
-        q = query.strip().casefold()
+        q = self._search_key(query.strip())
         out = [i for i in self.items if i.kind == kind]
         if q:
-            out = [i for i in out if q in i.name.casefold() or q in i.category.casefold()]
+            out = [i for i in out
+                   if q in self._search_key(i.name) or q in self._search_key(i.category)]
         if favorites:
             out = [i for i in out if i.favorite]
-        return sorted(out, key=lambda i: i.name.casefold())
+        return sorted(out, key=lambda i: self._search_key(i.name))
 
     def recent(self, limit: int = 6) -> list[Item]:
         played = [i for i in self.items if i.last_played > 0]

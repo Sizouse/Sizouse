@@ -434,7 +434,7 @@ class LibraryView(View):
         self._review_limit = 8
         word = "OYUN" if kind == "game" else "UYGULAMA"
 
-        left = tk.Frame(self, bg=PANEL, width=320)
+        left = tk.Frame(self, bg=PANEL, width=300)
         left.pack(side="left", fill="y")
         head = tk.Frame(left, bg=PANEL)
         head.pack(fill="x", padx=14, pady=(14, 8))
@@ -501,6 +501,9 @@ class LibraryView(View):
         self.rows.clear()
         self._bars.clear()
         items = self.app.lib.of_kind(self.kind, self.query.get(), self.fav_only)
+        if self.query.get().strip() and items and not any(i.id == self.sel for i in items):
+            self.sel = items[0].id
+            self._show_detail()
         self.count.configure(text=f"{len(items)} öğe")
         favs = [i for i in items if i.favorite]
         if favs and not self.fav_only and not self.query.get().strip() and len(favs) < len(items):
@@ -520,7 +523,7 @@ class LibraryView(View):
     def _list_header(self, text: str) -> None:
         """Steam kütüphanesindeki gibi küçük, soluk bölüm başlığı."""
         h = tk.Frame(self.listsf.inner, bg=PANEL)
-        h.pack(fill="x", pady=(10, 2))
+        h.pack(fill="x", pady=(7, 1))
         tk.Label(h, text=text, fg=MUTED, bg=PANEL, font=(FONT, 8, "bold")).pack(side="left", padx=(12, 8))
         tk.Frame(h, bg=LINE, height=1).pack(side="left", fill="x", expand=True, padx=(0, 12))
 
@@ -529,15 +532,15 @@ class LibraryView(View):
         row.pack(fill="x")
         bar = tk.Frame(row, bg=PANEL, width=3)
         bar.pack(side="left", fill="y")
-        icon = tk.Label(row, image=self.app.images.tile(it, 34), bg=PANEL, bd=0)
-        icon.pack(side="left", padx=(8, 10), pady=6)
+        icon = tk.Label(row, image=self.app.images.tile(it, 26), bg=PANEL, bd=0)
+        icon.pack(side="left", padx=(7, 8), pady=2)
         txt = tk.Frame(row, bg=PANEL)
         txt.pack(side="left", fill="x", expand=True)
         nm = tk.Label(txt, text=("★ " if it.favorite else "") + it.name, fg=TEXT, bg=PANEL,
-                      font=(FONT, 10, "bold"), anchor="w")
+                      font=(FONT, 9, "bold"), anchor="w")
         nm.pack(fill="x")
         sub = tk.Label(txt, text=it.category or fmt_playtime(it.playtime), fg=MUTED, bg=PANEL,
-                       font=(FONT, 9), anchor="w")
+                       font=(FONT, 8), anchor="w")
         sub.pack(fill="x")
         widgets = [row, icon, txt, nm, sub]
         self.rows[it.id] = widgets
