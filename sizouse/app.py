@@ -64,7 +64,7 @@ from .ui import (
 )
 from . import imaging
 from .updater import check_latest_release, download_and_stage_update, launch_update_helper
-from PIL import ImageTk
+from PIL import Image, ImageTk
 from .views import (
     AdminView, ChatView, FriendsView, SupportView, DownloadsView, HomeView, ItemDialog, LibraryView, ProfileDialog, ProfilePage, StoreView, CommunityView, View, pick_image,
 )
@@ -1429,12 +1429,13 @@ class App(tk.Tk):
         self.mega_btn.bind("<Button-1>", lambda e: self.toggle_announcements())
         self.mega_btn.bind("<Enter>", lambda e: self._mega_hover(True))
         self.mega_btn.bind("<Leave>", lambda e: self._mega_hover(False))
-        # Yeni sürüm varsa megafonun solunda yeşil indirme simgesi göster.
-        self.update_btn = tk.Canvas(right, width=36, height=36, bg=BG_DEEP,
-                                    highlightthickness=0, bd=0, cursor="hand2")
-        self.update_btn.create_oval(2, 2, 34, 34, fill="#16B900", outline="#16B900")
-        self.update_btn.create_rectangle(16, 9, 20, 21, fill="white", outline="white")
-        self.update_btn.create_polygon(9, 19, 18, 28, 27, 19, fill="white", outline="white")
+        # Yeni sürüm bulunduğunda PNG indirme simgesini göster.
+        # Eski, Canvas ile çizilen yeşil daire simgesi tamamen kaldırıldı.
+        update_icon_path = Path(__file__).resolve().parent / "assets" / "update_download.png"
+        update_icon = Image.open(update_icon_path).convert("RGBA").resize((34, 34), Image.Resampling.LANCZOS)
+        self._update_icon_image = ImageTk.PhotoImage(update_icon)
+        self.update_btn = tk.Label(right, image=self._update_icon_image, bg=BG_DEEP,
+                                   bd=0, cursor="hand2")
         self.update_btn.bind("<Button-1>", self._open_update_notice)
         self.update_btn.pack_forget()
         self.l_user = label(info, "", 10, True, bg=BG_DEEP)

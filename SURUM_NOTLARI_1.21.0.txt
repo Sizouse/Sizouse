@@ -1,0 +1,5 @@
+Sizouse v1.21.0
+
+- Güncelleme bildirimi için kullanıcı tarafından sağlanan sade PNG indirme simgesi eklendi.
+- Eski Canvas ile çizilen yeşil daire simgesi kaldırıldı.
+- Güncelleme simgesi yalnızca yeni sürüm bulunduğunda görünür.
