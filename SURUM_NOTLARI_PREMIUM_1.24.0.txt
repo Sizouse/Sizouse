@@ -1,0 +1,10 @@
+SIZOUSE v1.24.0 — PREMIUM MERKEZİ
+
+- Üst menüye PREMIUM sekmesi eklendi.
+- Uygulama içine Premium merkezi ve plan tanıtım ekranı eklendi.
+- Profil temaları, profil vitrini, sosyal deneyim, bildirim kişiselleştirme,
+  genişletilmiş medya alanı ve erken erişim ayrıcalıkları tanıtıldı.
+- Lisans/ödeme doğrulaması için güvenli sunucu gereksinimi açıkça belirtildi.
+- Bu sürüm sahte ödeme veya yerel Premium açma mekanizması içermez.
+- Gerçek satın alma, yenileme, iptal ve lisans etkinleştirme için ödeme sağlayıcısı
+  ve sunucu tarafı lisans doğrulaması ayrıca entegre edilmelidir.

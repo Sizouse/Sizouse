@@ -66,13 +66,14 @@ from . import imaging
 from .updater import check_latest_release, download_and_stage_update, launch_update_helper
 from PIL import Image, ImageTk
 from .views import (
-    AdminView, ChatView, FriendsView, SupportView, DownloadsView, HomeView, ItemDialog, LibraryView, ProfileDialog, ProfilePage, StoreView, CommunityView, View, pick_image,
+    AdminView, ChatView, FriendsView, SupportView, DownloadsView, HomeView, ItemDialog, LibraryView, ProfileDialog, ProfilePage, StoreView, CommunityView, PremiumView, View, pick_image,
 )
 
 NAV = [
     ("profile", "PROFİL"),
     ("friends", "ARKADAŞLAR"),
     ("store", "MAĞAZA"),
+    ("premium", "PREMIUM ✦"),
     ("community", "TOPLULUK"),
     ("support", "DESTEK"),
     ("admin", "YÖNETİM"),
@@ -105,17 +106,28 @@ DD_BG, DD_HOVER, DD_TEXT = "#202c40", "#2f4f7a", "#e5eef5"
 
 # =========================================================================== giriş ekranı
 class LoginView(tk.Frame):
+    """Premium split-screen sign-in experience; authentication logic remains unchanged."""
     def __init__(self, app: "App"):
         super().__init__(app, bg=BG_DEEP)
         self.app = app
         self.cv = tk.Canvas(self, bg=BG_DEEP, highlightthickness=0)
         self.cv.pack(fill="both", expand=True)
-        # kart: ince çerçeve + üstte mavi şerit (Steam giriş penceresi gibi)
-        self.card_box = tk.Frame(self.cv, bg=LINE, padx=1, pady=1)
-        tk.Frame(self.card_box, bg=ACCENT, height=3).pack(fill="x")
-        self.card = tk.Frame(self.card_box, bg=PANEL, padx=40, pady=18)
+
+        # Two-column stage: brand/story panel + functional account panel.
+        self.stage = tk.Frame(self.cv, bg="#0b1422", highlightthickness=1,
+                              highlightbackground="#29435f")
+        self._win = self.cv.create_window(0, 0, window=self.stage)
+        self.brand = tk.Frame(self.stage, bg="#0d1b2e", width=440, height=650)
+        self.brand.pack(side="left", fill="y")
+        self.brand.pack_propagate(False)
+        self._build_brand_panel()
+
+        self.card_box = tk.Frame(self.stage, bg=LINE, padx=1, pady=1)
+        self.card_box.pack(side="right", fill="both", expand=True)
+        tk.Frame(self.card_box, bg=ACCENT, height=4).pack(fill="x")
+        self.card = tk.Frame(self.card_box, bg=PANEL, padx=42, pady=28)
         self.card.pack(fill="both", expand=True)
-        self._win = self.cv.create_window(0, 0, window=self.card_box)
+
         self._bg_cache: dict = {}
         self._bg_job: Optional[str] = None
         self.cv.bind("<Configure>", self._on_resize)
@@ -136,7 +148,69 @@ class LoginView(tk.Frame):
         self.av_label: Optional[tk.Label] = None
         self.v_user.trace_add("write", lambda *a: self._update_avatar())
 
-    # ---- arka plan: koyu Steam mavisi degrade (boyut değişince kısa gecikmeyle yeniden çizilir)
+    def _build_brand_panel(self) -> None:
+        p = self.brand
+        top = tk.Frame(p, bg="#0d1b2e")
+        top.pack(fill="x", padx=34, pady=(34, 16))
+        tk.Label(top, image=self.app.images.logo(66), bg="#0d1b2e", bd=0).pack(side="left")
+        wordmark = tk.Frame(top, bg="#0d1b2e")
+        wordmark.pack(side="left", padx=14)
+        tk.Label(wordmark, text="SIZOUSE", bg="#0d1b2e", fg="#f2f7ff",
+                 font=(FONT, 22, "bold")).pack(anchor="w")
+        tk.Label(wordmark, text="GAMING PLATFORM", bg="#0d1b2e", fg="#64b5ff",
+                 font=(FONT, 8, "bold")).pack(anchor="w", pady=(2, 0))
+
+        tk.Frame(p, bg="#24415f", height=1).pack(fill="x", padx=34, pady=(8, 28))
+        tk.Label(p, text="OYUN DÜNYANIN", bg="#0d1b2e", fg="#9cb6d3",
+                 font=(FONT, 12, "bold")).pack(anchor="w", padx=38)
+        tk.Label(p, text="YENİ MERKEZİ.", bg="#0d1b2e", fg="#ffffff",
+                 font=(FONT, 27, "bold")).pack(anchor="w", padx=38, pady=(2, 12))
+        tk.Label(p, text="Oyunların, arkadaşların ve topluluğun.\nHepsi tek bir yerde.",
+                 bg="#0d1b2e", fg="#a9bdd5", justify="left",
+                 font=(FONT, 11)).pack(anchor="w", padx=38)
+
+        # Decorative gaming orbit, drawn with native Canvas (no external image dependency).
+        art = tk.Canvas(p, bg="#0d1b2e", height=230, highlightthickness=0)
+        art.pack(fill="x", padx=24, pady=(22, 16))
+        art.bind("<Configure>", self._draw_brand_art)
+        self._brand_art = art
+
+        features = tk.Frame(p, bg="#0d1b2e")
+        features.pack(fill="x", padx=34, pady=(4, 0))
+        for symbol, title, desc in (
+            ("◈", "OYUN KÜTÜPHANESİ", "Tüm oyunların tek merkezde"),
+            ("◎", "TOPLULUK", "Arkadaşlarınla bağlantıda kal"),
+            ("↗", "HIZLI ERİŞİM", "Favorilerine anında ulaş"),
+        ):
+            row = tk.Frame(features, bg="#12243a", padx=12, pady=9,
+                           highlightthickness=1, highlightbackground="#203b58")
+            row.pack(fill="x", pady=4)
+            tk.Label(row, text=symbol, bg="#12243a", fg="#55b6ff",
+                     font=(FONT, 17, "bold"), width=2).pack(side="left")
+            txt = tk.Frame(row, bg="#12243a")
+            txt.pack(side="left", padx=9)
+            tk.Label(txt, text=title, bg="#12243a", fg="#eaf3ff",
+                     font=(FONT, 8, "bold")).pack(anchor="w")
+            tk.Label(txt, text=desc, bg="#12243a", fg="#829bb8",
+                     font=(FONT, 8)).pack(anchor="w", pady=(2, 0))
+        tk.Label(p, text="SIZOUSE DESKTOP  •  POWERED BY FALCON",
+                 bg="#0d1b2e", fg="#607c9b", font=(FONT, 8, "bold")).pack(
+                     side="bottom", anchor="w", padx=38, pady=24)
+
+    def _draw_brand_art(self, event=None) -> None:
+        c = self._brand_art
+        c.delete("all")
+        w, h = max(c.winfo_width(), 1), max(c.winfo_height(), 1)
+        c.create_oval(w//2-112, 8, w//2+112, 232, outline="#153e67", width=2)
+        c.create_oval(w//2-88, 32, w//2+88, 208, outline="#1c5c91", width=1)
+        c.create_oval(w//2-66, 54, w//2+66, 186, fill="#102b49",
+                      outline="#2999ed", width=3)
+        c.create_text(w//2, 120, text="S", fill="#f1f7ff",
+                      font=(FONT, 78, "bold"))
+        c.create_line(18, h-8, w-18, h-8, fill="#1c3855", width=1)
+        c.create_oval(w//2-150, 95, w//2-144, 101, fill="#39aaff", outline="")
+        c.create_oval(w//2+144, 145, w//2+150, 151, fill="#39aaff", outline="")
+
     def _on_resize(self, e=None) -> None:
         if self._bg_job:
             try:
@@ -151,7 +225,7 @@ class LoginView(tk.Frame):
         if w < 50 or h < 50:
             return
         c = self.cv
-        qw, qh = (w // 80 + 1) * 80, (h // 80 + 1) * 80  # önbellek isabeti için 80 px basamak
+        qw, qh = (w // 80 + 1) * 80, (h // 80 + 1) * 80
         key = (qw, qh)
         if key not in self._bg_cache:
             if len(self._bg_cache) > 4:
@@ -160,27 +234,30 @@ class LoginView(tk.Frame):
         c.delete("bg")
         c.create_image(0, 0, anchor="nw", image=self._bg_cache[key], tags="bg")
         c.tag_lower("bg")
+        stage_w = min(1020, max(760, w - 64))
+        stage_h = min(700, max(610, h - 56))
         c.coords(self._win, w // 2, h // 2)
+        c.itemconfigure(self._win, width=stage_w, height=stage_h)
 
-    # ---- form
+    # ---- account form (brand panel stays visible while switching login/register/reset)
     def show(self, message: str = "", color: str = DANGER) -> None:
         for w in self.card.winfo_children():
             w.destroy()
         a = self.app
         c = self.card
-        tk.Label(c, image=a.images.logo(110), bg=PANEL, bd=0).pack()
-        label(c, "SIZOUSE", 26, True).pack(pady=(4, 0))
-        label(c, str(a.settings.get("cafe_name")), 11, color=MUTED).pack(pady=(0, 14))
+        label(c, "HESABINA GİRİŞ YAP", 19, True).pack(anchor="w", pady=(8, 3))
+        label(c, "Sizouse deneyimine kaldığın yerden devam et.", 9,
+              color=MUTED).pack(anchor="w", pady=(0, 22))
         if not a.users.has_admin():
             self._setup_form(c)
         else:
             self._login_form(c)
-        self.msg = label(c, message, 10, color=color, wraplength=300, justify="center")
+        self.msg = label(c, message, 10, color=color, wraplength=340, justify="center")
         self.msg.pack(pady=(10, 0))
-        tk.Frame(c, bg=LINE, height=1).pack(fill="x", pady=(14, 10))
+        tk.Frame(c, bg=LINE, height=1).pack(fill="x", pady=(18, 12))
         discord = tk.Frame(c, bg=PANEL)
         discord.pack(fill="x", pady=(2, 0))
-        Btn(discord, "◉  DISCORD SUNUCUMUZA KATIL", self.open_discord,
+        Btn(discord, "◉  DISCORD TOPLULUĞUNA KATIL", self.open_discord,
             kind="ghost", size=9, pady=9).pack(fill="x")
 
     def _update_avatar(self) -> None:
@@ -1263,35 +1340,173 @@ class App(tk.Tk):
             )
             return
 
+        # Premium glass/neon güncelleme penceresi
         popup = tk.Toplevel(self)
         popup.title("Sizouse Güncellemesi")
-        popup.configure(bg=PANEL)
+        popup.configure(bg="#050b1b")
         popup.resizable(False, False)
         popup.transient(self)
         popup.grab_set()
-        popup.geometry("420x165")
-        outer = tk.Frame(popup, bg=PANEL, padx=20, pady=18)
-        outer.pack(fill="both", expand=True)
-        tk.Label(outer, text=f"Sizouse v{release.get('version', '')} indiriliyor",
-                 bg=PANEL, fg=TEXT, font=(FONT, 12, "bold")).pack(anchor="w")
-        progress_var = tk.DoubleVar(value=0)
-        progress = ttk.Progressbar(outer, maximum=100, variable=progress_var, mode="determinate")
-        progress.pack(fill="x", pady=(18, 8))
-        detail_var = tk.StringVar(value="İndirme hazırlanıyor…")
-        tk.Label(outer, textvariable=detail_var, bg=PANEL, fg=MUTED, font=(FONT, 9)).pack(anchor="w")
-        self._update_progress_popup = popup
+        popup.protocol("WM_DELETE_WINDOW", lambda: None)
+        popup.attributes("-topmost", True)
 
-        def report(done: int, total: int) -> None:
-            percent = (done / total * 100) if total > 0 else 0
-            mb_done = done / (1024 * 1024)
-            mb_total = total / (1024 * 1024) if total > 0 else 0
-            def paint():
+        width, height = 510, 258
+        x = max(20, (popup.winfo_screenwidth() - width) // 2)
+        y = max(20, (popup.winfo_screenheight() - height) // 2)
+        popup.geometry(f"{width}x{height}+{x}+{y}")
+
+        shell = tk.Frame(
+            popup, bg="#0b1430", padx=22, pady=19,
+            highlightthickness=1, highlightbackground="#287bff"
+        )
+        shell.pack(fill="both", expand=True, padx=1, pady=1)
+
+        top = tk.Frame(shell, bg="#0b1430")
+        top.pack(fill="x")
+        icon = tk.Canvas(top, width=58, height=58, bg="#0b1430", highlightthickness=0)
+        icon.pack(side="left", padx=(0, 14))
+        icon.create_oval(3, 3, 55, 55, outline="#315cff", width=4)
+        icon.create_line(29, 14, 29, 37, fill="#ffffff", width=3, arrow="last")
+        icon.create_line(18, 36, 40, 36, fill="#ffffff", width=3)
+
+        heading = tk.Frame(top, bg="#0b1430")
+        heading.pack(side="left", fill="x", expand=True)
+        tk.Label(
+            heading, text=f"Sizouse v{release.get('version', '')} indiriliyor",
+            bg="#0b1430", fg="#f4f7ff", font=(FONT, 14, "bold")
+        ).pack(anchor="w", pady=(5, 3))
+        tk.Label(
+            heading, text="Güncelleme hazırlanıyor, lütfen bekleyin",
+            bg="#0b1430", fg="#aab9dc", font=(FONT, 9)
+        ).pack(anchor="w")
+
+        close_btn = tk.Label(
+            top, text="×", bg="#0b1430", fg="#aab9dc",
+            font=(FONT, 18), cursor="hand2"
+        )
+        close_btn.pack(side="right", anchor="n")
+        close_btn.bind("<Button-1>", lambda _e: None)  # İndirme sürerken pencere kapatılmaz.
+
+        progress_canvas = tk.Canvas(
+            shell, height=20, bg="#0b1430", highlightthickness=0
+        )
+        progress_canvas.pack(fill="x", pady=(22, 10))
+
+        percent_var = tk.StringVar(value="%0")
+        detail_var = tk.StringVar(value="İndirme başlatılıyor…")
+        eta_var = tk.StringVar(value="Kalan süre hesaplanıyor…")
+        speed_var = tk.StringVar(value="Hız ölçülüyor…")
+
+        info = tk.Frame(shell, bg="#0b1430")
+        info.pack(fill="x")
+        tk.Label(
+            info, textvariable=percent_var, bg="#0b1430", fg="#dce8ff",
+            font=(FONT, 10, "bold")
+        ).pack(side="left")
+        tk.Label(
+            info, textvariable=detail_var, bg="#0b1430", fg="#aab9dc",
+            font=(FONT, 9)
+        ).pack(side="right")
+
+        bottom = tk.Frame(shell, bg="#0b1430")
+        bottom.pack(fill="x", pady=(13, 0))
+        tk.Label(
+            bottom, textvariable=eta_var, bg="#0b1430", fg="#ffffff",
+            font=(FONT, 10, "bold")
+        ).pack(side="left")
+        tk.Label(
+            bottom, textvariable=speed_var, bg="#0b1430", fg="#8fa8df",
+            font=(FONT, 9)
+        ).pack(side="right")
+
+        self._update_progress_popup = popup
+        started_at = time.perf_counter()
+        last_sample_at = started_at
+        last_sample_done = 0
+        smooth_speed = 0.0
+        animation_phase = 0
+        current_percent = 0.0
+
+        def rounded_bar(canvas, x1, y1, x2, y2, color, tag):
+            radius = max(1, (y2 - y1) // 2)
+            canvas.create_oval(x1, y1, x1 + radius * 2, y2, fill=color, outline=color, tags=tag)
+            canvas.create_oval(x2 - radius * 2, y1, x2, y2, fill=color, outline=color, tags=tag)
+            canvas.create_rectangle(x1 + radius, y1, x2 - radius, y2,
+                                    fill=color, outline=color, tags=tag)
+
+        def draw_progress(percent: float, phase: int = 0) -> None:
+            progress_canvas.delete("all")
+            canvas_width = max(1, progress_canvas.winfo_width())
+            bar_y1, bar_y2 = 3, 17
+            rounded_bar(progress_canvas, 1, bar_y1, canvas_width - 1, bar_y2, "#1a2852", "track")
+            fill_width = int((canvas_width - 2) * max(0.0, min(100.0, percent)) / 100.0)
+            if fill_width > 0:
+                rounded_bar(progress_canvas, 1, bar_y1, max(15, fill_width), bar_y2, "#287dff", "fill")
+                # İlerleme ucunda hareket eden parlak vurgu
+                glow_x = max(9, min(canvas_width - 10, fill_width - 4 + (phase % 9)))
+                progress_canvas.create_oval(
+                    glow_x - 8, 0, glow_x + 8, 20,
+                    fill="#8d70ff", outline="", stipple="gray50"
+                )
+
+        def animate():
+            nonlocal animation_phase
+            try:
                 if not popup.winfo_exists():
                     return
-                progress_var.set(percent)
-                detail_var.set(f"%{percent:.0f}  ·  {mb_done:.1f} / {mb_total:.1f} MB" if total > 0
-                               else f"{mb_done:.1f} MB indirildi")
+                animation_phase = (animation_phase + 1) % 24
+                # İndirme boyunca ilerleme ucunda hareketli neon parıltı
+                draw_progress(current_percent, animation_phase)
+                popup.after(90, animate)
+            except tk.TclError:
+                return
+
+        def report(done: int, total: int) -> None:
+            nonlocal last_sample_at, last_sample_done, smooth_speed, current_percent
+            now = time.perf_counter()
+            elapsed = max(0.001, now - last_sample_at)
+            instant_speed = max(0.0, (done - last_sample_done) / elapsed)
+            if instant_speed > 0:
+                smooth_speed = instant_speed if smooth_speed <= 0 else (smooth_speed * 0.65 + instant_speed * 0.35)
+            last_sample_at = now
+            last_sample_done = done
+
+            percent = (done / total * 100) if total > 0 else 0.0
+            current_percent = percent
+            mb_done = done / (1024 * 1024)
+            mb_total = total / (1024 * 1024) if total > 0 else 0.0
+            remaining = max(0, total - done) if total > 0 else 0
+            if total > 0 and remaining == 0:
+                eta_text = "İndirme tamamlandı"
+            elif smooth_speed > 0 and total > 0:
+                seconds_left = remaining / smooth_speed
+                if seconds_left < 60:
+                    eta_text = "Kalan süre: 1 dk'dan az"
+                else:
+                    minutes = max(1, int((seconds_left + 59) // 60))
+                    eta_text = f"Tahmini kalan süre: {minutes} dk"
+            else:
+                eta_text = "Kalan süre hesaplanıyor…"
+
+            speed_text = f"{smooth_speed / (1024 * 1024):.2f} MB/sn" if smooth_speed > 0 else "Hız ölçülüyor…"
+
+            def paint():
+                try:
+                    if not popup.winfo_exists():
+                        return
+                    percent_var.set(f"%{percent:.0f}")
+                    detail_var.set(
+                        f"{mb_done:.1f} / {mb_total:.1f} MB" if total > 0
+                        else f"{mb_done:.1f} MB indirildi"
+                    )
+                    eta_var.set(eta_text)
+                    speed_var.set(speed_text)
+                    draw_progress(percent)
+                except tk.TclError:
+                    pass
             self.post(paint)
+
+        animate()
 
         def worker() -> None:
             try:
@@ -2110,6 +2325,8 @@ class App(tk.Tk):
             return FriendsView(self, c)
         if name == "support":
             return SupportView(self, c)
+        if name == "premium":
+            return PremiumView(self, c)
         return AdminView(self, c)
 
     def show(self, name: str, **kw) -> None:

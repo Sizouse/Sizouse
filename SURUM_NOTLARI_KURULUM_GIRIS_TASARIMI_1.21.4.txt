@@ -1,0 +1,13 @@
+SIZOUSE INSTALLER 1.21.4 — GİRİŞ EKRANI TASARIMI
+
+- Hoş geldiniz ekranı tamamen yeniden tasarlandı.
+- Büyük, özel çizilmiş lacivert/mavi kapak görseli ve ışık halkaları eklendi.
+- Sizouse logosu görselin merkezinde kullanılıyor.
+- Oyun kütüphanesi, arkadaşlar ve hızlı başlatma mini arayüz kartları eklendi.
+- Başlık ve açıklama hiyerarşisi sadeleştirildi.
+- Üç özellik kartı ve yeni CTA metni eklendi.
+- Görsel çevrimdışı, yerel olarak çizilir; internet bağlantısı gerektirmez.
+- Kurulum motoru, hedef klasör, kısayollar ve yükleme adımları korunmuştur.
+
+Derleme: ZIP'i Windows'ta çıkarıp Derle.bat dosyasını çalıştırın.
+EXE henüz bu ortamda Windows üzerinde derlenip test edilmemiştir.

@@ -1,0 +1,18 @@
+SIZOUSE KURULUM — MODERN ARAYÜZ YENİLEMESİ
+
+- 820x560 modern, koyu lacivert / mavi kurulum penceresi.
+- Sol tarafta Sizouse markası, sürüm ve dört aşamalı kurulum göstergesi.
+- Hoş geldiniz ekranı, özellik özeti ve sürüm bilgileri.
+- Kurulum klasörü için daha okunaklı seçim alanı.
+- Masaüstü / Başlat Menüsü kısayol seçenekleri kart düzeninde.
+- Kurulum sırasında durum metni ve modern ilerleme çubuğu.
+- Hata ekranı ve kurulum tamamlandı ekranı yenilendi.
+- Mevcut dosya kopyalama, kayıt defteri, kısayol ve kaldırma işlevleri korundu.
+
+YENİ SizouseKurulum.exe OLUŞTURMA:
+1. ZIP'i Windows bilgisayarında tamamen çıkart.
+2. Proje klasöründeki Derle.bat dosyasına çift tıkla.
+3. Derleme tamamlanınca dist\SizouseKurulum.exe yenilenmiş arayüzle oluşur.
+
+Bu paket kaynak kodudur. Yüklenen eski EXE'nin iç arayüzü tek başına güvenli biçimde
+düzenlenemez; yeni kurulum EXE'si kaynak koddan yeniden derlenmelidir.
